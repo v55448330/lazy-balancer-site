@@ -1,7 +1,20 @@
 {
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-02",
   "source": "https://www.lazybalancer.org/versions.json",
   "versions": [
+    {
+      "version": "v2.4.6-beta",
+      "theme": "威胁情报库、默认策略、更新日志、稳定性与组件更新。",
+      "notes": [
+        "新增：规则集·威胁情报库——内置恶意 IP 源增加 NetAPI Attackers，默认策略弹框可一键更新引用",
+        "优化：安全策略·默认策略——默认定义有更新的项标记为需更新，一键按新定义更新",
+        "优化：规则集·更新日志——更新弹框内自动刷新、复制、暂停，关闭开关即停止刷新",
+        "其他：全局·稳定性与组件更新——go-jose 4.1.9、OpenSSL 3.5.10、busybox 1.38.0 运行镜像"
+      ],
+      "channel": "beta",
+      "channel_label": "测试版",
+      "date": "2026-12-02"
+    },
     {
       "version": "v2.4.5",
       "theme": "通知中心、默认策略、API接入、任务管理。",
