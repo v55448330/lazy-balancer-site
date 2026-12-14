@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-14",
   "source": "https://www.lazybalancer.org/versions.json",
   "versions": [
     {
-      "version": "v2.4.6-beta",
+      "version": "v2.4.6",
       "theme": "飞书机器人通道、威胁情报库、策略测试、自定义规则。",
       "notes": [
         "新增：安全策略·策略测试——用示例请求验证防护是否生效，显示命中的阶段、规则与条件",
@@ -16,9 +16,9 @@
         "优化：通知中心·聚合通知与投递记录——拦截聚合每 5 分钟仅发最高级 1 条，可配三档阈值并按事件自选订阅级别；投递记录展开详情显示通道类型",
         "其他：全局·稳定性与组件更新——go-jose 4.1.9、OpenSSL 3.5.10、busybox 1.38.0 运行镜像"
       ],
-      "channel": "beta",
-      "channel_label": "测试版",
-      "date": "2026-12-02"
+      "channel": "stable",
+      "channel_label": "正式版",
+      "date": "2026-12-14"
     },
     {
       "version": "v2.4.5",
