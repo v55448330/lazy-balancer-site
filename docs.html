@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户手册 — LazyBalancer 负载均衡与安全防护管理平台 V2</title>
+<meta name="description" content="Lazy Balancer V2 用户手册：部署、负载均衡、反向代理、安全防护、规则库、ACME 免费证书自动签发与续签、集群管理、通知中心（邮件/Webhook/QQ/微信）、系统设置、API 与自动化、运维 FAQ——一步一步照着做就能用起来。">
+<meta name="keywords" content="负载均衡教程,反向代理配置,ACME 免费证书,免费证书,证书自动续签,WAF 配置,OWASP CRS,Caddy 面板,集群管理,通知中心,告警通知,Lazy Balancer 文档">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://www.lazybalancer.org/docs.html">
+<meta name="theme-color" content="#06070d">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Lazy Balancer">
+<meta property="og:title" content="用户手册 — LazyBalancer 负载均衡与安全防护管理平台 V2">
+<meta property="og:description" content="部署、负载均衡、反向代理、安全防护、规则库、ACME 免费证书自动签发与续签、集群管理、通知中心（邮件/Webhook/QQ/微信）、系统设置、API 与自动化、运维 FAQ。">
+<meta property="og:url" content="https://www.lazybalancer.org/docs.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://www.lazybalancer.org/assets/shot-dashboard.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='40' y2='40' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%233b82f6'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='9' fill='url(%23g)'/%3E%3Cg stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' fill='none' opacity='0.95'%3E%3Cpath d='M12 20 C 17 20, 21 13, 26 11.5'/%3E%3Cpath d='M12 20 L26 20'/%3E%3Cpath d='M12 20 C 17 20, 21 27, 26 28.5'/%3E%3C/g%3E%3Ccircle cx='9.5' cy='20' r='3.2' fill='%23ffffff'/%3E%3Ccircle cx='30' cy='10.5' r='2.8' fill='%23ffffff'/%3E%3Ccircle cx='30' cy='20' r='2.8' fill='%23ffffff'/%3E%3Ccircle cx='30' cy='29.5' r='2.8' fill='%23ffffff'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #06070d;
+  --bg-2: #0b0d18;
+  --card: rgba(255, 255, 255, 0.035);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: #e8eaf2;
+  --text-2: #9aa0b5;
+  --text-3: #62687f;
+  --blue: #4f8cff;
+  --cyan: #38e1ff;
+  --violet: #8b5cf6;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --grad: linear-gradient(100deg, #4f8cff 0%, #38e1ff 45%, #8b5cf6 100%);
+  --radius: 18px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(79, 140, 255, 0.35); }
+
+.bg-orbs { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+.orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.5; animation: drift 22s ease-in-out infinite alternate; }
+.orb-1 { width: 560px; height: 560px; background: #1b2f6e; top: -180px; left: -120px; }
+.orb-2 { width: 480px; height: 480px; background: #3b1d6e; top: 30%; right: -160px; animation-delay: -6s; }
+.orb-3 { width: 420px; height: 420px; background: #0d3a4d; bottom: -140px; left: 30%; animation-delay: -12s; }
+@keyframes drift { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(60px, 40px) scale(1.12); } }
+.bg-grid {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 30%, transparent 75%);
+}
+
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+
+/* ── 导航 ── */
+body > nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  background: rgba(6, 7, 13, 0.72);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.nav-inner { max-width: 1160px; margin: 0 auto; padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 32px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: 0.2px; text-decoration: none; color: var(--text); }
+.logo-mark { width: 32px; height: 32px; border-radius: 8px; display: block; box-shadow: 0 4px 18px rgba(59, 130, 246, 0.45); }
+.logo .v { color: var(--cyan); font-size: 13px; font-weight: 800; margin-left: -4px; align-self: flex-start; margin-top: 2px; }
+.nav-links { display: flex; gap: 26px; margin-left: 8px; flex: 1; }
+.nav-links a { color: var(--text-2); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+.nav-links a:hover { color: var(--text); }
+.nav-links a.current { color: var(--cyan); font-weight: 600; }
+.nav-cta {
+  font-size: 13.5px; text-decoration: none; color: var(--text);
+  padding: 8px 18px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.05);
+  transition: all 0.25s;
+  display: flex; align-items: center; gap: 7px;
+}
+.nav-cta:hover { border-color: rgba(79,140,255,0.6); background: rgba(79,140,255,0.12); transform: translateY(-1px); }
+
+/* ── 页头 ── */
+.docs-hero { padding: 128px 0 40px; }
+.docs-hero .kicker { font-size: 13px; color: var(--cyan); letter-spacing: 2px; font-weight: 600; margin-bottom: 14px; }
+.docs-hero h1 { font-size: clamp(30px, 4.4vw, 44px); font-weight: 800; letter-spacing: -0.5px; margin-bottom: 14px; }
+.docs-hero h1 em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.docs-hero p { color: var(--text-2); font-size: 15px; max-width: 720px; }
+
+/* ── 布局：目录 + 正文 ── */
+.docs-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; padding-bottom: 96px; align-items: start; }
+.toc { position: sticky; top: 96px; }
+.toc-title { font-size: 12px; color: var(--text-3); letter-spacing: 1.5px; font-weight: 600; margin-bottom: 14px; }
+.toc a {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-2); text-decoration: none; font-size: 13.5px;
+  padding: 7px 12px; border-radius: 9px; border-left: 2px solid transparent;
+  transition: all 0.2s; margin-bottom: 2px;
+}
+.toc a .num { color: var(--text-3); font-size: 12px; width: 18px; flex-shrink: 0; }
+.toc a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.toc a.active { color: var(--cyan); background: rgba(56,225,255,0.07); border-left-color: var(--cyan); }
+.toc a.active .num { color: var(--cyan); }
+.toc-chips { display: none; }
+
+.docs-content { max-width: 780px; min-width: 0; }
+
+/* ── 正文排版 ── */
+.prose section { margin-bottom: 72px; scroll-margin-top: 88px; }
+.prose h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 8px; display: flex; align-items: baseline; gap: 12px; }
+.prose h2 .ch { font-size: 13px; color: var(--cyan); font-weight: 700; letter-spacing: 1px; flex-shrink: 0; }
+.prose h2 + .sec-sub { color: var(--text-2); font-size: 14px; margin-bottom: 26px; }
+.prose h3 { font-size: 17px; font-weight: 700; margin: 34px 0 10px; display: flex; align-items: center; gap: 8px; }
+.prose h3::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--grad); flex-shrink: 0; }
+.prose p { color: var(--text-2); font-size: 15px; line-height: 1.9; margin-bottom: 12px; }
+.prose p b, .prose li b { color: var(--text); font-weight: 600; }
+.prose ul, .prose ol { color: var(--text-2); font-size: 15px; line-height: 1.9; padding-left: 22px; margin-bottom: 14px; }
+.prose li { margin-bottom: 5px; }
+.prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px; color: #b7d0ff;
+  background: rgba(79,140,255,0.1); border: 1px solid rgba(79,140,255,0.18);
+  padding: 1.5px 7px; border-radius: 6px; white-space: nowrap;
+}
+.prose pre {
+  background: #0a0c16; border: 1px solid var(--card-border); border-radius: 12px;
+  padding: 16px 18px; overflow-x: auto; margin: 14px 0 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.8px; line-height: 1.75; color: #c4cde4;
+}
+.prose pre code { background: none; border: none; padding: 0; color: inherit; white-space: pre; }
+.prose pre .c { color: var(--text-3); }
+.prose pre .k { color: var(--cyan); }
+
+/* 概念卡 */
+.concept-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0 22px; }
+.concept-grid--4 { grid-template-columns: repeat(4, 1fr); }
+.concept-card {
+  background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 18px;
+}
+.concept-card .cc-icon { font-size: 20px; margin-bottom: 10px; }
+.concept-card b { display: block; font-size: 14.5px; margin-bottom: 6px; }
+.concept-card p { font-size: 13px; line-height: 1.75; margin: 0; }
+
+/* 步骤卡 */
+.steps { counter-reset: step; margin: 16px 0 20px; }
+.step-card {
+  position: relative; background: var(--card); border: 1px solid var(--card-border);
+  border-radius: 14px; padding: 16px 18px 16px 58px; margin-bottom: 12px;
+}
+.step-card::before {
+  counter-increment: step; content: counter(step);
+  position: absolute; left: 16px; top: 16px;
+  width: 28px; height: 28px; border-radius: 9px;
+  background: rgba(79,140,255,0.14); border: 1px solid rgba(79,140,255,0.3);
+  color: var(--blue); font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-card b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+.step-card p { font-size: 13.5px; margin: 0; }
+
+/* 提示条 */
+.callout {
+  border-radius: 12px; padding: 13px 16px; margin: 16px 0;
+  font-size: 13.8px; line-height: 1.8; color: var(--text-2);
+  border-left: 3px solid var(--blue); background: rgba(79,140,255,0.07);
+}
+.callout b { color: var(--text); }
+.callout.info { border-left-color: var(--blue); background: rgba(79,140,255,0.07); }
+.callout.warning { border-left-color: var(--amber); background: rgba(251,191,36,0.07); }
+.callout.warning b { color: var(--amber); }
+.callout.danger { border-left-color: var(--red); background: rgba(248,113,113,0.07); }
+.callout.danger b { color: var(--red); }
+
+/* 截图卡 */
+.shot { margin: 20px 0 24px; }
+.shot img {
+  width: 100%; display: block; border-radius: 14px;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+}
+.shot figcaption { text-align: center; color: var(--text-3); font-size: 12.8px; margin-top: 10px; }
+
+/* 小表 */
+.prose table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 13.5px; }
+.prose th { text-align: left; color: var(--text); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.prose td { color: var(--text-2); padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); line-height: 1.7; }
+
+/* FAQ */
+.faq-item { border: 1px solid var(--card-border); border-radius: 12px; margin-bottom: 10px; background: var(--card); }
+.faq-item summary {
+  cursor: pointer; padding: 14px 18px; font-size: 14.5px; font-weight: 600; list-style: none;
+  display: flex; align-items: center; gap: 10px;
+}
+.faq-item summary::before { content: "+"; color: var(--cyan); font-weight: 700; font-size: 16px; }
+.faq-item[open] summary::before { content: "−"; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item .faq-body { padding: 0 18px 16px 40px; color: var(--text-2); font-size: 13.8px; line-height: 1.85; }
+.faq-item .faq-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px; color: #b7d0ff; background: rgba(79,140,255,0.1);
+  border: 1px solid rgba(79,140,255,0.18); padding: 1px 6px; border-radius: 5px;
+}
+
+/* 页脚 */
+footer { border-top: 1px solid rgba(255,255,255,0.06); padding: 34px 0 44px; }
+.foot-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+.foot-left { color: var(--text-3); font-size: 13px; line-height: 1.8; }
+.foot-left b { color: var(--text-2); }
+.foot-links { display: flex; gap: 22px; }
+.foot-links a { color: var(--text-2); font-size: 13.5px; text-decoration: none; transition: color 0.2s; }
+.foot-links a:hover { color: var(--cyan); }
+
+@media (max-width: 960px) {
+  .docs-layout { grid-template-columns: 1fr; gap: 0; }
+  .toc { display: none; }
+  /* 移动端目录导轨：全幅 sticky（原先背景只有内容宽，两侧 28px 天沟露出滚动正文） */
+  .toc-chips {
+    display: block; position: sticky; top: 64px; z-index: 50;
+    margin-inline: -28px; padding: 0; min-width: 0;
+    background: linear-gradient(180deg, rgba(11,13,24,0.97), rgba(6,7,13,0.95));
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    box-shadow: 0 12px 26px rgba(0,0,0,0.4);
+  }
+  /* 两端渐隐：仅在对应方向还有内容时出现，替代「完全隐藏滚动条」的无提示形态 */
+  .toc-chips::before, .toc-chips::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 28px;
+    pointer-events: none; z-index: 2; opacity: 0; transition: opacity .2s;
+  }
+  .toc-chips::before { left: 0; background: linear-gradient(90deg, rgba(6,7,13,0.96), rgba(6,7,13,0)); }
+  .toc-chips::after { right: 0; background: linear-gradient(270deg, rgba(6,7,13,0.96), rgba(6,7,13,0)); }
+  .toc-chips.can-left::before, .toc-chips.can-right::after { opacity: 1; }
+  .toc-rail-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; padding: 9px 28px 0;
+  }
+  .toc-rail-label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+  .toc-rail-count { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .toc-rail-count b { color: var(--cyan); font-size: 13px; font-weight: 700; }
+  .toc-rail-scroll {
+    position: relative; display: flex; gap: 8px;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    padding: 8px 28px 9px; scroll-behavior: auto;
+    scrollbar-width: thin; scrollbar-color: #4f8cff rgba(255,255,255,0.05);
+  }
+  .toc-rail-scroll::-webkit-scrollbar { height: 6px; }
+  .toc-rail-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 6px; }
+  .toc-rail-scroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--blue), var(--violet)); border-radius: 6px; }
+  .toc-rail-scroll::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+  .toc-chips a {
+    flex: none; display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 15px; font-size: 13.5px; white-space: nowrap;
+    color: var(--text-2); text-decoration: none; background: var(--card);
+    border: 1px solid var(--card-border); border-radius: 12px;
+    transition: color .2s, background .2s, border-color .2s, box-shadow .2s;
+  }
+  .toc-chips a .n {
+    font-size: 11.5px; font-weight: 700; color: var(--text-3);
+    font-variant-numeric: tabular-nums; transition: color .2s;
+  }
+  .toc-chips a:active { transform: scale(.97); }
+  .toc-chips a.active {
+    color: var(--cyan); border-color: rgba(56,225,255,0.45);
+    background: rgba(56,225,255,0.1); box-shadow: 0 0 0 1px rgba(56,225,255,0.12), 0 6px 18px rgba(56,225,255,0.14);
+  }
+  .toc-chips a.active .n { color: var(--cyan); }
+  .toc-rail-progress { height: 2px; background: rgba(255,255,255,0.06); }
+  .toc-rail-progress i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .18s linear; }
+  /* 锚点落点让开「顶栏 64px + 导轨实测高度」，由 JS 写入 --toc-rail-h */
+  .prose section { scroll-margin-top: calc(72px + var(--toc-rail-h, 96px)); }
+  .concept-grid { grid-template-columns: 1fr; }
+  .concept-grid--4 { grid-template-columns: repeat(2, 1fr); }
+  /* 长命令行内 code 在窄屏可折行（nowrap 会撑出横向滚动） */
+  .prose code, .faq-item .faq-body code { white-space: normal; overflow-wrap: anywhere; }
+  .nav-links { display: none; }
+  .docs-hero { padding: 108px 0 28px; }
+}
+
+/* 短视口（横屏手机等）：顶栏 64 + 导轨 94 曾占 41% 屏高，压缩标题行与触达高度 */
+@media (max-width: 960px) and (max-height: 560px) {
+  .toc-rail-head { padding: 5px 28px 0; }
+  .toc-rail-label { font-size: 10px; letter-spacing: .12em; }
+  .toc-rail-count { font-size: 10.5px; }
+  .toc-rail-count b { font-size: 11.5px; }
+  .toc-rail-scroll { padding: 5px 28px 6px; gap: 6px; }
+  .toc-chips a { min-height: 40px; padding: 0 12px; font-size: 12.8px; gap: 6px; }
+  .toc-chips a .n { font-size: 11px; }
+}
+/* 极窄屏只收内容内边距；负边距必须保持 -28px 跟 .wrap 的 padding 对齐
+   （实测曾误设 -14px，导致 320px 下导轨 left=14/right=306 两侧露出正文）。 */
+@media (max-width: 359px) {
+  .toc-rail-head { padding-left: 14px; padding-right: 14px; }
+  .toc-rail-scroll { padding-left: 14px; padding-right: 14px; }
+}
+
+/* ── 移动端导航：≤960px 桌面链接收起，汉堡菜单接管（原先直接 display:none 无替代入口） ── */
+.nav-toggle {
+  display: none; width: 44px; height: 44px; flex: none; padding: 0;
+  align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  transition: border-color .2s, background .2s;
+}
+.nav-toggle:hover { border-color: rgba(79,140,255,0.6); background: rgba(79,140,255,0.12); }
+.nav-toggle:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.nav-toggle i { position: relative; display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--text); transition: transform .28s cubic-bezier(.4,0,.2,1); }
+.nav-toggle i::before, .nav-toggle i::after { content: ''; position: absolute; left: 0; width: 18px; height: 2px; border-radius: 2px; background: var(--text); transition: transform .28s cubic-bezier(.4,0,.2,1), opacity .2s; }
+.nav-toggle i::before { top: -6px; }
+.nav-toggle i::after { top: 6px; }
+.nav-toggle[aria-expanded="true"] i { transform: rotate(45deg); }
+.nav-toggle[aria-expanded="true"] i::before { transform: translateY(6px) rotate(-90deg); }
+.nav-toggle[aria-expanded="true"] i::after { transform: translateY(-6px); opacity: 0; }
+
+.nav-scrim {
+  position: fixed; inset: 64px 0 0; z-index: 98;
+  background: rgba(6,7,13,0.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  opacity: 0; visibility: hidden; transition: opacity .26s, visibility 0s linear .26s;
+}
+.nav-scrim.open { opacity: 1; visibility: visible; transition: opacity .26s, visibility 0s; }
+
+.mobile-menu {
+  position: fixed; top: 64px; left: 0; right: 0; z-index: 99;
+  max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(11,13,24,0.985), rgba(6,7,13,0.985));
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 26px 60px rgba(0,0,0,0.55);
+  transform: translateY(-14px); opacity: 0; visibility: hidden;
+  /* visibility 不参与时长过渡：开启零延迟立即可见（否则当帧仍算 hidden，
+     focus() 被浏览器忽略、链接也点不中），关闭延迟到淡出结束再隐藏。 */
+  transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .26s, visibility 0s linear .3s;
+  scrollbar-width: thin; scrollbar-color: #4f8cff rgba(255,255,255,0.04);
+}
+.mobile-menu.open { transform: translateY(0); opacity: 1; visibility: visible; transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .26s, visibility 0s; }
+.mobile-menu::-webkit-scrollbar { width: 8px; }
+.mobile-menu::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+.mobile-menu::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--blue), var(--violet)); border-radius: 8px; }
+.mobile-menu::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--cyan), var(--blue)); }
+.mm-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); padding: 12px 6px 6px; }
+.mm-links { display: flex; flex-direction: column; gap: 2px; }
+.mm-links a {
+  display: flex; align-items: center; gap: 12px; min-height: 46px;
+  padding: 10px 12px; border-radius: 12px; text-decoration: none;
+  color: var(--text-2); font-size: 15px; border: 1px solid transparent;
+  transition: color .18s, background .18s, border-color .18s;
+}
+.mm-links a .mm-num { font-size: 12px; color: var(--text-3); width: 18px; flex: none; }
+.mm-links a:hover, .mm-links a:active { color: var(--text); background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
+.mm-links a.active { color: var(--cyan); background: rgba(56,225,255,0.08); border-color: rgba(56,225,255,0.28); }
+.mm-links a.active .mm-num { color: var(--cyan); }
+.mm-chapters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+.mm-chapters a { min-height: 44px; font-size: 14px; padding: 9px 10px; }
+.mm-cta { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.07); }
+.mm-cta .nav-cta { flex: 1; justify-content: center; min-height: 44px; display: flex !important; }
+body.menu-open { overflow: hidden; }
+@media (max-width: 960px) {
+  .nav-toggle { display: flex; }
+  .nav-inner { gap: 14px; padding: 0 18px; }
+  .nav-inner > div:not(.nav-links) { margin-left: auto; }
+  nav .nav-cta:nth-of-type(2) { display: none; }
+}
+/* 极窄屏（实测 320px）：logo+GitHub CTA+汉堡三件挤不下，汉堡右边界 334 被
+   overflow-x:hidden 裁掉 14px（页面级 docOverflow=0 是假绿）。顶栏只留 logo+汉堡，
+   GitHub/DockerHub 在菜单底部同样可达。CTA 容器带内联 display:flex，需 !important。 */
+@media (max-width: 359px) {
+  .nav-inner { gap: 10px; padding: 0 14px; }
+  .nav-inner > div:not(.nav-links) { display: none !important; }
+  .nav-toggle { margin-left: auto; }
+}
+@media (max-width: 420px) {
+  .mm-chapters { grid-template-columns: 1fr; }
+}
+@media (min-width: 961px) {
+  .mobile-menu, .nav-scrim { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu, .nav-scrim, .nav-toggle i, .nav-toggle i::before, .nav-toggle i::after { transition-duration: .01ms; }
+  /* 导轨：渐隐/进度/chip 过渡一并降级；正文与导轨滚动改即时（JS 侧取 instant） */
+  .toc-chips::before, .toc-chips::after, .toc-chips a, .toc-chips a .n,
+  .toc-rail-progress i { transition-duration: .01ms; }
+  html { scroll-behavior: auto; }
+  .toc-rail-scroll { scroll-behavior: auto; }
+}
+</style>
+<script async src="https://hm.baidu.com/hm.js?29996cfd597e56a1ebdbda2d2b3e9dd6"></script>
+</head>
+
+<body id="top">
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="index.html">
+      <svg class="logo-mark" viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="url(#lg)"/><g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.95"><path d="M12 20 C 17 20, 21 13, 26 11.5"/><path d="M12 20 L26 20"/><path d="M12 20 C 17 20, 21 27, 26 28.5"/></g><circle cx="9.5" cy="20" r="3.2" fill="#ffffff"/><circle cx="30" cy="10.5" r="2.8" fill="#ffffff"/><circle cx="30" cy="20" r="2.8" fill="#ffffff"/><circle cx="30" cy="29.5" r="2.8" fill="#ffffff"/></svg>
+      Lazy Balancer <span class="v">V2</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html#highlights">亮点</a>
+      <a href="index.html#features">全景</a>
+      <a href="index.html#balancer">负载均衡</a>
+      <a href="index.html#waf">WAF 防护</a>
+      <a href="index.html#enterprise">企业能力</a>
+      <a href="index.html#arch">架构</a>
+      <a href="index.html#shots">预览</a>
+      <a href="docs.html" class="current">文档</a>
+      <a href="index.html#start">快速开始</a>
+    </div>
+    <div style="display: flex; gap: 12px;">
+    <a class="nav-cta" href="https://github.com/v55448330/lazy-balancer-v2" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+    <a class="nav-cta" href="https://hub.docker.com/r/v55448330/lazy-balancer-v2" target="_blank" rel="noopener">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13.98 3.18h2.15v2.14h-2.15V3.18zm-3.23 0h2.15v2.14h-2.15V3.18zm0 3.23h2.15v2.14h-2.15V6.41zm-3.22 0h2.15v2.14H7.53V6.41zm0-3.23h2.15v2.14H7.53V3.18zm-3.23 3.23h2.15v2.14H4.3V6.41zm9.68 1.07c-.92-.63-1.72-1.5-1.94-2.8l-.24-1.4-.71.45c-.92.6-1.34 1.7-1.2 2.72.1.9.57 1.63 1.36 2.03H4.3c-1.18 0-2.14.96-2.14 2.15 0 .56.2 1.07.56 1.46 1.1 1.17 2.9 1.9 5.5 1.9 4.04 0 6.9-1.72 8.2-4.84.6.4 1.3.4 1.8 0 .6-.5.7-1.4.2-2l-.44-.67zM0 14.24V20.5c0 .83.67 1.5 1.5 1.5h21c.83 0 1.5-.67 1.5-1.5v-6.26H0z"/></svg>
+      DockerHub
+    </a>
+    </div>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="打开菜单"><i></i></button>
+  </div>
+</nav>
+<div class="nav-scrim" aria-hidden="true"></div>
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true" aria-label="站点与手册导航">
+  <div class="mm-label">站点导航</div>
+  <nav class="mm-links" aria-label="站点导航">
+    <a href="index.html#highlights">亮点</a>
+    <a href="index.html#features">全景</a>
+    <a href="index.html#balancer">负载均衡</a>
+    <a href="index.html#waf">WAF 防护</a>
+    <a href="index.html#enterprise">企业能力</a>
+    <a href="index.html#arch">架构</a>
+    <a href="index.html#shots">预览</a>
+    <a href="index.html#start">快速开始</a>
+  </nav>
+  <div class="mm-label">手册章节</div>
+  <nav class="mm-links mm-chapters" aria-label="手册章节">
+    <a href="#quickstart"><span class="mm-num">1</span>快速上手</a>
+    <a href="#balancer"><span class="mm-num">2</span>负载均衡</a>
+    <a href="#security"><span class="mm-num">3</span>安全防护</a>
+    <a href="#rulesets"><span class="mm-num">4</span>规则库</a>
+    <a href="#certs"><span class="mm-num">5</span>免费证书</a>
+    <a href="#cluster"><span class="mm-num">6</span>集群管理</a>
+    <a href="#notifications"><span class="mm-num">7</span>通知中心</a>
+    <a href="#settings"><span class="mm-num">8</span>系统设置</a>
+    <a href="#api"><span class="mm-num">9</span>API 与自动化</a>
+    <a href="#ops"><span class="mm-num">10</span>运维手册</a>
+    <a href="#changelog"><span class="mm-num">11</span>更新日志</a>
+  </nav>
+  <div class="mm-cta">
+    <a class="nav-cta" href="https://github.com/v55448330/lazy-balancer-v2" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+    <a class="nav-cta" href="https://hub.docker.com/r/v55448330/lazy-balancer-v2" target="_blank" rel="noopener">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.98 3.18h2.15v2.14h-2.15V3.18zm-3.23 0h2.15v2.14h-2.15V3.18zm0 3.23h2.15v2.14h-2.15V6.41zm-3.22 0h2.15v2.14H7.53V6.41zm0-3.23h2.15v2.14H7.53V3.18zm-3.23 3.23h2.15v2.14H4.3V6.41zm9.68 1.07c-.92-.63-1.72-1.5-1.94-2.8l-.24-1.4-.71.45c-.92.6-1.34 1.7-1.2 2.72.1.9.57 1.63 1.36 2.03H4.3c-1.18 0-2.14.96-2.14 2.15 0 .56.2 1.07.56 1.46 1.1 1.17 2.9 1.9 5.5 1.9 4.04 0 6.9-1.72 8.2-4.84.6.4 1.3.4 1.8 0 .6-.5.7-1.4.2-2l-.44-.67zM0 14.24V20.5c0 .83.67 1.5 1.5 1.5h21c.83 0 1.5-.67 1.5-1.5v-6.26H0z"/></svg>
+      DockerHub
+    </a>
+  </div>
+</div>
+
+<header class="docs-hero">
+  <div class="wrap">
+    <div class="kicker">USER MANUAL</div>
+    <h1>用户手册 — <em>照着做就能用起来</em></h1>
+    <p>从部署到上线的完整指南：先跑起来，再发第一条规则，然后逐步打开安全防护、证书、集群、通知与自动化。每一节都按「是什么 → 在哪进 → 怎么用 → 注意点」组织，对应面板版本：正式版 v2.4.6，测试版 v2.5.2-beta（新能力明细见第 11 章更新日志；测试通道见下方提示）。</p>
+  </div>
+</header>
+
+<div class="wrap docs-layout">
+  <aside class="toc" id="toc">
+    <div class="toc-title">目录</div>
+    <a href="#quickstart"><span class="num">1</span>快速上手</a>
+    <a href="#balancer"><span class="num">2</span>负载均衡</a>
+    <a href="#security"><span class="num">3</span>安全防护</a>
+    <a href="#rulesets"><span class="num">4</span>规则库</a>
+    <a href="#certs"><span class="num">5</span>免费证书</a>
+    <a href="#cluster"><span class="num">6</span>集群管理</a>
+    <a href="#notifications"><span class="num">7</span>通知中心</a>
+    <a href="#settings"><span class="num">8</span>系统设置</a>
+    <a href="#api"><span class="num">9</span>API 与自动化</a>
+    <a href="#ops"><span class="num">10</span>运维手册</a>
+    <a href="#changelog"><span class="num">11</span>更新日志</a>
+  </aside>
+  <div class="toc-chips" id="toc-chips">
+    <div class="toc-rail-head">
+      <span class="toc-rail-label">手册目录</span>
+      <span class="toc-rail-count"><b id="toc-rail-cur">01</b> / 11</span>
+    </div>
+    <div class="toc-rail-scroll" id="toc-rail-scroll" aria-label="手册章节">
+      <a href="#quickstart"><span class="n">01</span>快速上手</a>
+      <a href="#balancer"><span class="n">02</span>负载均衡</a>
+      <a href="#security"><span class="n">03</span>安全防护</a>
+      <a href="#rulesets"><span class="n">04</span>规则库</a>
+      <a href="#certs"><span class="n">05</span>免费证书</a>
+      <a href="#cluster"><span class="n">06</span>集群管理</a>
+      <a href="#notifications"><span class="n">07</span>通知中心</a>
+      <a href="#settings"><span class="n">08</span>系统设置</a>
+      <a href="#api"><span class="n">09</span>API 与自动化</a>
+      <a href="#ops"><span class="n">10</span>运维手册</a>
+      <a href="#changelog"><span class="n">11</span>更新日志</a>
+    </div>
+    <div class="toc-rail-progress" aria-hidden="true"><i id="toc-rail-bar"></i></div>
+  </div>
+
+  <main class="docs-content prose">
+
+<!-- ═══════════ 1. 快速上手 ═══════════ -->
+<section id="quickstart">
+  <h2><span class="ch">01</span>快速上手</h2>
+  <p class="sec-sub">十分钟：认识它、装起来、发出第一条规则。</p>
+
+  <h3>1.1 这是什么</h3>
+  <p><b>Lazy Balancer V2 是一个带 WAF 的负载均衡管理面板</b>——底层是大家熟知的高性能 Web 服务器 <b>Caddy</b>，上层是一个中文可视化界面。你不用手写配置文件：在页面上点几下，域名分流、安全防护、免费证书就全部生效了。先记住三个概念，后面全部章节都在讲它们：</p>
+  <div class="concept-grid">
+    <div class="concept-card">
+      <div class="cc-icon">🌐</div>
+      <b>规则</b>
+      <p>一个网站的入口：域名（或 TCP 端口）+ 转发到哪里。每条规则可以挂证书和安全策略。</p>
+    </div>
+    <div class="concept-card">
+      <div class="cc-icon">🎯</div>
+      <b>上游</b>
+      <p>你真正的业务服务器（IP:端口）。一条规则可以有多个上游，按权重分摊流量。</p>
+    </div>
+    <div class="concept-card">
+      <div class="cc-icon">🛡️</div>
+      <b>安全策略</b>
+      <p>给规则穿上的盔甲：信任名单 → IP 访问控制 → CC 防护 → 内容防护，四个阶段依次过滤每个请求。</p>
+    </div>
+  </div>
+
+  <h3>1.2 部署（Docker Compose，推荐）</h3>
+  <p>只需要 Docker 和 Git。仓库自带的 <code>docker-compose.yml</code> 就是部署文件：一个节点加一个升级守护容器，镜像里已包含全部组件（Caddy、管理面板、WAF 规则库、IP 地理库）。拉取仓库后启动——不用指定服务名，文件里只有这两个服务：</p>
+  <pre><code>git clone --depth 1 https://github.com/v55448330/lazy-balancer-v2.git
+cd lazy-balancer-v2
+docker compose up -d</code></pre>
+  <p>部署文件做了什么：host 网络让 Caddy 直接监听宿主的 80/443；数据库在命名卷 <code>lb-data</code>；日志、证书、WAF 规则库与备份挂在仓库目录下的 <code>logs/</code>、<code>certs/</code>、<code>waf/</code>、<code>backup/</code>；进程与文件描述符上限按生产口径放宽（<code>pids_limit</code> 与 <code>nproc</code> 各 4096）。升级时留在原目录操作，不要换目录重新克隆。</p>
+  <p>默认分支钉的是<b>当前发布的 tag</b>（现在是测试版 <code>v2.5.2-beta</code>），自带升级守护容器，可以在面板里在线升级（见 10.1）。测试版变动快，历史测试内容见第 11 章更新日志。</p>
+  <p><b>正式版</b>（现在是 <code>v2.4.6</code>）用单容器方式启动——一条 <code>docker run</code>，没有守护容器，<b>不能在线升级</b>，升级要手工操作（见 10.1）。生产环境建议用正式版：</p>
+  <pre><code>docker run -d --name lazy-balancer --network host --restart unless-stopped \
+  --pids-limit=4096 \
+  --ulimit nproc=4096:4096 --ulimit nofile=1048576:1048576 \
+  --stop-timeout 30 \
+  -v lb-data:/app/data -v ./logs:/app/logs -v ./certs:/app/certs \
+  -v ./waf:/app/waf -v ./backup:/app/backup \
+  --tmpfs /app/waf/ip-lists/ram:size=128m,mode=0755 \
+  v55448330/lazy-balancer-v2:v2.4.6</code></pre>
+  <div class="callout info"><b>端口说明。</b>80/443 是网站流量入口（Caddy），<b>8000 是管理面板</b>（浏览器访问 <code>https://&lt;服务器IP&gt;:8000</code>）。面板默认强制 HTTPS，首次访问接受一下自签证书即可。</div>
+  <div class="callout info"><b>旧镜像升级提示。</b>v2.3.8 起的镜像已内置 init 进程与零子进程健康检查，无需额外参数；示例已默认 <code>--pids-limit=4096</code>（cgroup PID 配额，按线程计数）并同时设置 <code>--ulimit nproc=4096:4096</code>（容器内 RLIMIT_NPROC）；两者只作用于容器，宿主系统 ulimit 无需修改。若固定使用更早的镜像，请在启动命令中追加 <code>--init</code>。</div>
+  <div class="callout info"><b>想要从节点（高可用）？</b>同样的镜像再起一个实例，面板里切换到「从节点」并指向主节点地址（如 <code>http://主节点IP:8000</code>）即可，详见第 6 章。</div>
+
+  <h3>1.3 首次登录</h3>
+  <div class="steps">
+    <div class="step-card"><b>创建管理员</b><p>第一次打开 <code>https://&lt;服务器IP&gt;:8000</code> 会要求创建管理员账号——用户名 + 密码，只此一次。</p></div>
+    <div class="step-card"><b>登录进面板</b><p>左侧菜单就是全部功能：仪表盘、负载均衡、安全防护、配置预览、系统设置、操作日志。</p></div>
+  </div>
+  <figure class="shot"><img src="assets/shot-login.webp" alt="登录页"><figcaption>图 1 · 首次启动创建管理员账号</figcaption></figure>
+
+  <h3>1.4 三分钟发第一条规则</h3>
+  <div class="steps">
+    <div class="step-card"><b>新建规则</b><p>「负载均衡 → 新建规则」：填域名（如 <code>app.example.com</code>）和上游地址（如 <code>10.0.0.11:8080</code>），保存。面板会校验并直接应用到 Caddy。</p></div>
+    <div class="step-card"><b>访问验证</b><p>把域名解析到服务器（或本地改 hosts），浏览器打开域名——流量已经穿过 Lazy Balancer 到达你的业务了。</p></div>
+    <div class="step-card"><b>挂上安全策略</b><p>「安全防护 → 安全策略」新建一条策略并绑定到这条规则，请求就会按第 3 章的流水线逐阶段过滤。</p></div>
+  </div>
+  <figure class="shot"><img src="assets/shot-rules.webp" alt="规则列表"><figcaption>图 2 · 负载均衡规则列表</figcaption></figure>
+  <figure class="shot"><img src="assets/shot-flow.webp" alt="处理流程"><figcaption>图 3 · 每条规则的「处理流程」弹框——请求如何被逐层处理，一眼看懂</figcaption></figure>
+</section>
+
+<!-- ═══════════ 2. 负载均衡 ═══════════ -->
+<section id="balancer">
+  <h2><span class="ch">02</span>负载均衡</h2>
+  <p class="sec-sub">「负载均衡」菜单。规则是流量入口，上游是业务落点——这一章讲怎么配。</p>
+
+  <h3>2.1 HTTP 规则与 TCP 规则</h3>
+  <p><b>HTTP 规则</b>按域名分流（一个 443 端口可以挂很多个域名），支持 TLS 证书、路径路由和安全策略全家桶；<b>TCP 规则</b>是四层转发（按端口），适合数据库、MQTT 等非 HTTP 协议——只需要端口和上游，没有域名和 WAF 概念。</p>
+
+  <h3>2.2 上游：多个与权重</h3>
+  <p>一条规则可以配多个上游，<b>权重</b>决定各自分到多少流量（如 70/30 灰度）。权重是百分比，保存时面板会帮你换算。某个上游临时下线？把它禁用即可，不用删。</p>
+  <p>每个上游还能单独设<b>回源域名</b>：转发时按它改写 Host（HTTPS 上游同时决定 SNI），一条规则可混合对接多个按域名区分的后端。仅 HTTP 规则支持，只填主机名不带端口；动态 DNS 上游不支持该项。</p>
+
+  <h3>2.3 健康检查</h3>
+  <p>开启后 Caddy 会主动探测上游，故障的上游自动摘掉、恢复后自动加回。规则列表的「处理流程」弹框里能看到每个上游的实时健康状态（健康 / 异常 / 未知）。</p>
+  <p>可单独指定<b>健康检查域名</b>作为探测请求的 Host。注意主动检查<b>不感知</b>逐上游回源域名——留空时跟随后端域名（若配置）否则用上游地址，按域名严格校验 Host 的后端可能被误摘为不健康。建议设一个所有后端都接受的探测域名，或关闭主动检查改用被动熔断。</p>
+
+  <h3>2.4 路径路由</h3>
+  <p>同一域名下按路径再分流：<code>/api/</code> 去一组上游，<code>/admin</code> 去另一台。支持精确 / 前缀 / 正则匹配，还能改写上游路径（<code>/api/v1/users</code> → <code>/users</code>）。多条路径规则按顺序排列，上面的优先。</p>
+  <p>路径的<b>响应方式</b>除转发外还有两种：<b>直接返回</b>（不访问上游，直接返回设定状态码与内容）与 <b>301 跳转</b>。这两类路径不经安全链（信任名单 / IP 访问控制 / CC 防护 / 内容防护均不生效），且与认证网关互斥（保存时校验）。</p>
+
+  <h3>2.5 超时与高级项</h3>
+  <p>连接 / 响应头 / 读取 / 写入 / 空闲超时按默认即可；慢后端（报表、导出）建议单独调大「响应超时」。动态 DNS 上游适合地址会变的场景（按域名解析，定期重解析）。</p>
+  <p>后端用 NTLM 认证（Exchange、旧版 IIS）时开启<b>NTLM 兼容</b>：锁定长连接亲和代理形态，要求负载策略为 Cookie 会话保持，仅 HTTP 规则可用。此类后端建议关闭主动健康检查——探测返回 401 会被误判摘除，被动熔断仍在役。</p>
+
+  <h3>2.6 TLS 证书</h3>
+  <p>三种来源：<b>ACME 自动签发</b>（第 5 章，最省心）、<b>手动上传</b>（已有证书）、<b>关闭 TLS</b>（仅内网）。绑定后证书的到期时间会直接显示在规则卡片上，快到期会提前提醒。</p>
+
+  <h3>2.7 复制与导入导出</h3>
+  <p>「复制」一键克隆规则微调；整站配置的导出/导入在「系统设置 → 基础设置 → 配置备份」（第 10 章）。</p>
+
+  <h3>2.8 认证网关</h3>
+  <p>规则可开启<b>认证网关</b>：全部请求先发一个 GET 子请求到你的认证服务（已有 SSO、OAuth2 Proxy 或自研鉴权都能直接接），由它决定放行还是拒绝；放行后按<b>身份头清单</b>把网关返回的请求头（如 <code>X-Auth-User</code>）透传给上游，业务侧直接读头识别用户，无需改造代码。</p>
+  <ul>
+    <li><b>地址</b>：<code>http(s)://host:port</code> 形态，保存时校验协议、主机与端口。</li>
+    <li><b>身份头清单</b>：1-16 个头名，不含空白与冒号（防头注入）。</li>
+  </ul>
+</section>
+
+<!-- ═══════════ 3. 安全防护 ═══════════ -->
+<section id="security">
+  <h2><span class="ch">03</span>安全防护</h2>
+  <p class="sec-sub">「安全防护」菜单。每个请求按固定顺序过四道关——理解这条流水线，就理解了整个安全模块。</p>
+
+  <h3>3.1 阶段流水线总览</h3>
+  <div class="concept-grid concept-grid--4">
+    <div class="concept-card"><div class="cc-icon">🤝</div><b>阶段 0 · 信任名单</b><p>自己人直接放行（可选保留检测记录），不消耗后面任何阶段。</p></div>
+    <div class="concept-card"><div class="cc-icon">🚦</div><b>阶段 1 · IP 访问控制</b><p>黑/白名单、IP 地址列表、GeoIP 地域拦截，在 IP 层裁决。</p></div>
+    <div class="concept-card"><div class="cc-icon">🛡️</div><b>阶段 2 · CC 防护</b><p>人机验证挑战（滑块 / JS）+ 异常检测，自动升级为挑战或封禁。</p></div>
+    <div class="concept-card"><div class="cc-icon">🧱</div><b>阶段 3 · 内容防护</b><p>OWASP CRS + 自定义规则检查请求内容，检测或拦截。</p></div>
+  </div>
+  <figure class="shot"><img src="assets/shot-policies.webp" alt="安全策略"><figcaption>图 4 · 安全策略列表——每条策略只做一件事，组合绑定到规则</figcaption></figure>
+
+  <h3>3.2 安全策略向导</h3>
+  <p>「安全策略 → 新建策略」是四步向导。策略分四种类型，<b>一条策略只管一个阶段</b>（单职设计）：信任名单 / IP 访问控制 / CC 防护 / 内容防护（WAF）。建好后在「绑定」里挂到规则上——一条规则最多绑 8 条策略，多策略按阶段自然叠加（同阶段多条策略的名单、规则会合并生效）。</p>
+
+  <h3>3.3 信任名单（阶段 0）</h3>
+  <p>把办公室 IP、内网监控加进来。两种模式：<b>直通上游</b>（默认，完全不过后面阶段，零开销零日志）；<b>保留检测记录</b>（放行但照常评估记录——「我想看看自己人都会访问什么」时用）。</p>
+
+  <h3>3.4 IP 访问控制（阶段 1）</h3>
+  <ul>
+    <li><b>黑名单</b>：命中就拦。可直接写 IP/CIDR，也可引用「IP 地址列表」（可复用的名单集合，内置三个威胁情报名单 <b>只能在黑名单模式引用</b>）。</li>
+    <li><b>白名单</b>：只有名单里的 IP 能访问，其余全拦（管理后台类站点推荐）。</li>
+    <li><b>免检测名单</b>：名单内的 IP 跳过本条策略。</li>
+    <li><b>GeoIP 地域拦截</b>：按省/市或「海外」放行或拦截，数据来自 IP2Region 库（第 4 章）。</li>
+    <li><b>爬虫豁免</b>：勾选搜索引擎/AI 爬虫后，通过 UA + 反向 DNS/官方 IP 段验证的真实爬虫跳过地域拦截；伪装验证失败会拒绝并记录。IP 名单、WAF、CC 防护仍照常生效。</li>
+  </ul>
+  <figure class="shot"><img src="assets/shot-doc-iplist.webp" alt="IP 地址列表"><figcaption>图 5 · IP 地址列表编辑——单 IP 或 CIDR，可导入导出，策略按引用生效</figcaption></figure>
+
+  <h3>3.5 CC 防护（阶段 2）</h3>
+  <p>挡「像人但不像正常用户」的流量：先判定要不要挑战，再用<b>人机验证</b>把脚本挡在外面，持续异常的来源升级为<b>自动封禁</b>。CC 防护在内容防护之前执行——被挑战或封禁的请求不消耗 WAF 评估资源。</p>
+  <ul>
+    <li><b>触发方式</b>：<b>智能触发</b>（同一来源短时突刺、4xx 比例激增、多 UA 会话三类异常任一命中即挑战）／<b>始终验证</b>（首次访问直接挑战）／<b>关闭</b>。</li>
+    <li><b>验证方式</b>：<b>滑块验证</b>（拖动拼图对齐缺口并校验拖动轨迹）与 <b>JS 验证</b>（浏览器自动算题，挡不执行 JS 的脚本；能跑 JS 的自动化工具仍可能通过，需要更强限制时用滑块或自动封禁）。滑块支持键盘操作与失败原地重试。</li>
+    <li><b>挑战页</b>：内置「滑块人机验证页」与「JS 人机验证页」开箱可用；自定义拦截页插入对应验证组件占位符即可自绘。验证通过后按<b>放行 TTL</b> 免重复挑战，可配豁免路径。</li>
+    <li><b>自动封禁</b>：达阈值自动写入封禁名单在 IP 层拦截，到期自动解封；计数口径可选拦截 / 检测 / 挑战发放 / 挑战失败，建议先用观察模式确认无误伤。</li>
+    <li><b>实时挑战监控</b>：安全总览可查看进行中的验证会话（来源、剩余时间、尝试次数），通过后显示放行剩余时间；CC 防护卡片给出通过与失败占比与累计统计。</li>
+  </ul>
+
+  <h3>3.6 内容防护 · WAF（阶段 3）</h3>
+  <ul>
+    <li><b>四种模式</b>：关闭 / 仅自定义规则 / 检测（只记录不拦，灰度期用）/ 拦截。</li>
+    <li><b>CRS 规则组</b>：OWASP 官方规则集，按组开关；误报的单条规则/规则组可加进「排除」，排除还能限定作用范围——只对指定来源 IP、指定地址列表或指定路径（URI 前缀）生效；目标支持按规则 ID/描述搜索。</li>
+    <li><b>自定义规则</b>：按 URI / 参数 / 请求头 / UA / 请求体匹配，动作为拦截、仅记录或放行计分——比如「/admin 路径仅允许特定 UA」。</li>
+  </ul>
+  <div class="callout warning"><b>检测模式的小边界：</b>检测模式下，按<b>请求体</b>匹配的自定义拦截规则只记录不拦（引擎相位限制）；按 URI/参数/头/UA 的拦截规则照常拦截。拦截模式全部正常。</div>
+
+  <h3>3.7 拦截页面</h3>
+  <p>「安全防护 → 拦截页面」可自定义被拦时用户看到的页面——内容类型可选 <b>HTML / JSON / XML / 纯文本</b>（均 UTF-8，默认 HTML），默认页与四个内置备选页（限流页、系统维护页、滑块人机验证页、JS 人机验证页）开箱即用；列表同时显示每个页面被多少条规则引用。各阶段策略都能配拦截页，返回码可配 <b>400 / 401 / 403 / 404 / 503</b>。HTML 页面可另写一份 <b>JSON 变体</b>（API 响应体），空着时自动从页面标题派生，保证接口调用方永远拿到 JSON。IP 访问控制与内容防护策略还可选<b>拦截响应</b>：<b>自动</b>（API 请求拿 JSON、浏览器拿 HTML——按 <code>Accept: application/json</code>、<code>X-Requested-With</code>、<code>Sec-Fetch-Mode: cors</code> 识别）、<b>始终 HTML</b>、<b>始终 JSON</b>。拦截页<b>按触发策略归因</b>：哪条策略拦截，就显示该策略自己配置的拦截页（未配置 → 显示兜底页：绑定链首个启用拦截页的策略）。归因靠合成码：<b>403</b> 普通拦截、<b>483+</b> 为逐策略归因码——面板的事件归因和「处理流程」靠它定位到具体策略；白名单「交集外拒绝」属跨策略语义，显示兜底页。</p>
+  <figure class="shot"><img src="assets/shot-blockpages.webp" alt="拦截页面管理与真实拦截效果"><figcaption>图 5.5 · 拦截页面管理（类型/大小/规则引用一目了然）与拦截命中时访客看到的真实页面</figcaption></figure>
+
+  <h3>3.8 事件日志与安全总览</h3>
+  <p>「事件日志」记录每一次拦截与放行记录（谁、什么时候、命中哪条规则、被哪条策略处置），触发筛选可按 CC 防护分类只过滤出挑战相关事件；「安全总览」是仪表盘：攻击趋势、Top IP、Top 攻击类型、<b>CC 防护卡片</b>（通过 / 失败占比圆环与累计统计）、<b>自动封禁卡片</b>（今日封禁 / 生效名单 / Top 候选与口径）。事件同时显示<b>触发类型</b>与<b>评分</b>，危险等级按评分优先判定；排查误报时先在这里找到事件，点进去看命中的具体规则。人机验证通过不计入安全事件，通过数与通过率以 CC 卡片为准。</p>
+  <figure class="shot"><img src="assets/shot-events.webp" alt="事件日志"><figcaption>图 6 · 安全事件日志——每次拦截/记录都可溯源到规则与策略</figcaption></figure>
+  <figure class="shot"><img src="assets/shot-overview.webp" alt="安全总览"><figcaption>图 7 · 安全总览——趋势、Top IP、攻击类型一屏掌握</figcaption></figure>
+  <h3>3.9 实战：从威胁库到自动封禁</h3>
+  <p>按流水线顺序依次搭建，一套覆盖「已知恶意 IP → 洪水流量 → 内容攻击 → 高频攻击者自动处置」的防护。</p>
+  <div class="steps">
+    <div class="step-card"><b>阶段 0 · 先保住自己人</b><p>新建「信任名单」策略，把办公网段、监控探针、合作方回源 IP 加进去（直通模式零开销、不产生任何日志；也可选「保留检测记录」观察自己人的访问）。绑定规则后，后面无论拦得多凶，自己的访问永远畅通。</p></div>
+    <div class="step-card"><b>阶段 1 · 三件工具拦在 IP 层</b>
+      <p><b>① 威胁情报库</b>：新建「IP 访问控制」策略，模式选<b>黑名单</b>，勾选引用内置威胁情报名单（FireHOL 综合黑名单、Emerging Threats 失陷主机、NetAPI Attackers 等，规则集页可设每日自动更新）。绑定规则后，数万个已知恶意 IP 在连接层直接被拦——比逐条 WAF 检查快得多，是性价比最高的一道防线。</p>
+      <p><b>② 地域拦截</b>：同一策略的「区域控制」里按省/市/海外国家勾选。两种用法：<b>拦截所选区域</b>（只拦勾选的，其余放行——如勾「海外」挡掉全部境外扫描）；<b>仅允许所选区域</b>（只放行勾选的，其余全拦——如只勾国内省份做纯国内站）。注意地域规则按归属地判定，未启用 IPv6 地址库时 IPv6 与无法识别的地址按「海外」处理（可在设置中启用独立的 IPv6 地址库，v6 客户端同样精确判定）。</p>
+      <p><b>③ 手动黑名单</b>：日常运营中最常用——在「事件日志」里发现可疑 IP，直接点击 <b>客户端 IP 列</b>弹出快捷处置框：可以一键<b>拦截此 IP</b>（自动创建/加入该策略的黑名单列表）或<b>信任此 IP</b>；框内还能按策略筛选、查看该 IP 的归属地与近 30 天事件数。</p>
+    </div>
+    <div class="step-card"><b>阶段 2 · CC 防护挡脚本与洪水</b><p>新建「CC 防护」策略，触发方式选<b>智能触发</b>（突刺 / 4xx 激增 / 多 UA 任一命中），验证方式按站点选<b>滑块</b>或 <b>JS</b>。挑战页用内置的滑块 / JS 人机验证页即可开箱生效；脚本类流量在这一层被挡住，完全不消耗 WAF 资源。通过后按 <b>TTL</b>（如 30 分钟）放行，不必每次访问都挑战。</p></div>
+    <div class="step-card"><b>阶段 3 · WAF 查内容</b><p>新建「WAF」策略，先开 CRS 规则组（建议 SQL 注入 / XSS / 扫描器三组起步，误报的单条规则加「排除」）；有定制需求再加<b>自定义规则</b>——多条件组合（可选同时满足 AND / 任一满足 OR）、按请求路径/参数/请求头/UA/请求体匹配。典型示例「后台路径仅限自家爬虫」：条件 = 请求路径 <b>包含 /admin</b> <b>且</b> User-Agent <b>不包含 MyBot/1.0</b>，动作 = <b>拦截</b>；也可选「仅记录」（灰度观察）或「放行计分」（向异常分累加，由 CRS 异常阈值统一裁决）。</p></div>
+    <div class="step-card"><b>最后 · 自动封禁高频攻击者</b><p>前三阶段挡住绝大多数攻击后，仍反复触发 WAF 拦截的少量 IP 交给自动封禁处置。「安全防护 → 事件日志 → 自动封禁卡片」开启：设定<b>窗口</b>（如 1 分钟内）、<b>阈值</b>（如 5 次）与<b>封禁时长</b>（10 分钟～永久可选），达标的 IP 自动进入「自动封禁名单」在 IP 层拦截，到期自动解除。强烈建议先开<b>观察模式</b>——只记录「哪些 IP 会被封」的建议列表（含命中次数与窗口首末时间）而不实际封禁，观察几天确认无误伤再转正式。名单管理在「规则集 → IP 地址列表」：删除条目即解除封禁（该 IP 再次达标会被重新封禁）；「今日封禁」按当日累计次数统计，删除条目不影响计数。</p></div>
+  </div>
+  <figure class="shot"><img src="assets/shot-quickip.png" alt="事件日志 IP 快捷处置弹框"><figcaption>图 7.1 · 事件日志点击客户端 IP——快捷处置弹框一键拦截/信任，按策略筛选，附归属地与事件数</figcaption></figure>
+  <figure class="shot"><img src="assets/shot-geo.png" alt="地域拦截配置"><figcaption>图 7.2 · 策略编辑的区域控制——按省/市/海外国家勾选，拦截所选或仅允许两种模式</figcaption></figure>
+  <figure class="shot"><img src="assets/shot-customrule.png" alt="自定义规则编辑"><figcaption>图 7.3 · 自定义规则——多条件组合（路径 + UA，AND/OR 可选），动作可选拦截/仅记录/放行计分</figcaption></figure>
+  <div class="callout info"><b>配置节奏建议</b>：对大多数站点，威胁库 + CRS + CC 防护已能挡住 99% 以上的恶意请求；偶尔漏网的 IP 在事件日志里点开快捷处置手动拉黑即可。自动封禁留给确实面临高频持续攻击（CC、定向扫描）的场景——先观察、后转正，避免把正常用户封进去。</div>
+  <h3>3.10 威胁大屏</h3>
+  <p>「安全防护 → 安全总览 → 威胁大屏」是全屏实时态势页，支持 2D 世界地图与 3D 地球两种视图（基础设置可切换），支持攻击弧线、命中热力与国家/中国省级下钻；本站坐标可手动填写或自动检测，自动检测由服务器出站获取公网 IP，再用本地 GeoIP 换算。</p>
+  <ul>
+    <li><b>时间窗口</b>：1 小时、24 小时、7 天切换；左侧实时事件、右侧态势统计和底部趋势图同步刷新。</li>
+    <li><b>攻击与正常光流</b>：攻击为橙红色，正常请求固定青色；中国精确到省份，海外按国家显示。</li>
+    <li><b>聚合</b>：同一地区同一秒超过 10 条事件合并为一条光流并显示 ×N，避免高攻击量刷屏。</li>
+    <li><b>交互</b>：悬停国家查看名称与计数，点击下钻省级视图，点击空白或「返回世界」回到总览。</li>
+    <li><b>流量采样</b>：两档可选——<b>自适应（推荐）</b>从全量起步，随事件量在 1/4、1/8 档之间自动切换；<b>关闭逐请求光流</b>只保留聚合流量统计，不影响安全事件日志。</li>
+  </ul>
+  <div class="callout warning"><b>性能提示</b>：大屏只在打开时采集流量和逐请求事件，关闭页面会释放采集，不再影响 Caddy 并发；但安全事件日志、审计、WAF 和 GeoIP 仍持续运行。自适应档在低速时按全量绘制，1000 请求/秒以上会自动降档；需要彻底减负可直接关闭逐请求光流。</div>
+  <div class="callout info"><b>使用建议</b>：2 核 2G 且启用 WAF 的部署，正常流量建议保持自适应；不要在多个标签页长期同时打开大屏，以免重复申请采集租约。</div>
+
+</section>
+
+<!-- ═══════════ 4. 规则库 ═══════════ -->
+<section id="rulesets">
+  <h2><span class="ch">04</span>规则库</h2>
+  <p class="sec-sub">「安全防护 → 规则集」。四库是安全防护的数据底座：保持更新，防护才跟得上威胁。</p>
+
+  <h3>4.1 四个库</h3>
+  <ul>
+    <li><b>CRS 规则库</b>：OWASP 官方 WAF 规则集（阶段 3 的弹药），版本随镜像内置、可在线更新。</li>
+    <li><b>IP2Region IP 库</b>：IP 归属地数据（GeoIP 的弹药），离线 xdb 文件。</li>
+    <li><b>威胁情报库</b>：四个内置恶意 IP 源（USTC 黑 IP / FireHOL Level 1 / ET Compromised / NetAPI Attackers），聚合后作为内置名单供策略引用。</li>
+    <li><b>爬虫地址库</b>：Google/OpenAI/Bing/360 四家官方爬虫 IP 段，供爬虫豁免与伪装验证使用；支持自动更新、定时任务和独立日志。</li>
+  </ul>
+  <figure class="shot"><img src="assets/shot-doc-ruleset.webp" alt="规则库"><figcaption>图 8 · 规则库卡片——四库版本、条目数、更新状态与健康标签一屏可见</figcaption></figure>
+
+  <h3>4.2 自动与手动更新</h3>
+  <p>每个库都有「自动更新」开关和更新弹框里的「立即更新」。更新走<b>两层哈希</b>：先比原始内容、再比聚合结果——内容没变就只留一条「未变化」日志，不重写文件、不重载 Caddy。失败会自动按 1h→2h→4h→8h→24h 间隔重试，并回滚到上一个好版本。</p>
+  <figure class="shot"><img src="assets/shot-doc-threat.webp" alt="威胁情报库更新"><figcaption>图 9 · 威胁情报库更新弹框——各源状态、定时设置与更新日志</figcaption></figure>
+
+  <h3>4.3 定时更新（星期 + 时间）</h3>
+  <p>在任一更新弹框的「定时更新」区设置：<b>星期多选</b>（默认全选=每天）+ <b>时间</b>（默认 04:00），按基础设置的时区执行。保存后「下次更新」列立即按新节奏重排；手动「立即更新」不受排程影响，随时可用。</p>
+
+  <h3>4.4 缺库会怎样</h3>
+  <p>规则文件缺失或损坏时卡片会亮红色「缺失/未安装」标签：<b>安全链整体不渲染</b>（不会因为规则不完整而误判放行），面板顶部也会出现醒目告警。重新安装或恢复备份后即恢复。</p>
+</section>
+
+<!-- ═══════════ 5. 免费证书 ═══════════ -->
+<section id="certs">
+  <h2><span class="ch">05</span>免费证书</h2>
+  <p class="sec-sub">「系统设置 → 免费证书」。一次配置 DNS 凭证，之后证书自动签发、自动续期。</p>
+
+  <h3>5.1 工作原理</h3>
+  <p>走 ACME 协议的 <b>DNS-01 验证</b>：面板在你的 DNS 服务商处自动添加一条 TXT 记录证明域名归你，CA（默认 Let's Encrypt）随即签发——<b>支持泛域名</b>（<code>*.example.com</code>），也不需要 80 端口可达。</p>
+
+  <h3>5.2 配置步骤</h3>
+  <div class="steps">
+    <div class="step-card"><b>建 DNS 凭证</b><p>「证书配置 → 新建」：选服务商（腾讯云 / DNSPod），填入 API 密钥。密钥只存本机，可随时测试连通性。</p></div>
+    <div class="step-card"><b>规则绑定 ACME</b><p>规则的 TLS 来源选「ACME 自动签发」并选刚才的凭证，保存即自动排队签发。</p></div>
+    <div class="step-card"><b>看任务状态</b><p>「免费证书」页跟踪每个任务的进度（排队 → 验证 → 签发 → 部署），失败有明确原因和重试按钮。</p></div>
+  </div>
+  <figure class="shot"><img src="assets/shot-certs.webp" alt="免费证书"><figcaption>图 10 · 证书任务与 CA 提供商管理</figcaption></figure>
+
+  <h3>5.3 续期与重试</h3>
+  <p>到期前自动续期（默认提前 30 天，可调），失败按冷却时间自动重试；撞上 CA 频率限制会进入排队冷却而非狂轰。多个 CA 提供商可配主备（Let's Encrypt / ZeroSSL / Buypass / Google）。</p>
+  <div class="callout info"><b>注意。</b>DNS-01 只需要 DNS 服务商的 API 权限，不需要域名解析已指向本机——先拿证后切解析也可以。</div>
+</section>
+
+<!-- ═══════════ 6. 集群管理 ═══════════ -->
+<section id="cluster">
+  <h2><span class="ch">06</span>集群管理</h2>
+  <p class="sec-sub">「系统设置 → 集群管理」。一主多从：主节点管配置，从节点自动同步、只读执行。</p>
+
+  <h3>6.1 主从架构</h3>
+  <p><b>主节点</b>是唯一配置入口（全部写操作在这里）；<b>从节点</b>注册后经主节点审批加入，周期拉取快照同步全部规则/安全策略/用户/证书材料与 WAF 文件，<b>从节点面板一律只读</b>。任何一台从节点都可以随时「提升为主节点」独立运行。</p>
+
+  <h3>6.2 接入一台从节点</h3>
+  <div class="steps">
+    <div class="step-card"><b>主节点发令牌</b><p>「集群管理 → 注册令牌 → 生成」，令牌一次性、限时有效。</p></div>
+    <div class="step-card"><b>从节点注册</b><p>新实例切到「从节点」模式，填主节点地址（如 <code>http://主节点IP:8000</code>）和令牌。</p></div>
+    <div class="step-card"><b>主节点审批</b><p>主节点「节点列表」里确认待审批节点并批准——从节点随即开始同步，证书指纹（TOFU）同时钉扎防中间人。</p></div>
+  </div>
+  <figure class="shot"><img src="assets/shot-cluster.webp" alt="集群管理"><figcaption>图 11 · 集群节点与同步状态</figcaption></figure>
+
+  <h3>6.3 同步什么、多久同步</h3>
+  <p>同步内容：规则与上游、安全策略与名单、用户与 API 密钥、证书任务与材料、全局配置、WAF 规则库文件。默认每 60 秒一次增量（内容没变就走 304 零开销）；从节点数据被带外改动时自动检测漂移并全量自愈。从节点的「最近同步」时间与结果在双方面板都可见。</p>
+</section>
+
+<!-- ═══════════ 7. 通知中心 ═══════════ -->
+<section id="notifications">
+  <h2><span class="ch">07</span>通知中心</h2>
+  <p class="sec-sub">「通知中心」菜单。事件发生 → 订阅匹配 → 聚合/抑制 → 通道投递 → 投递留痕，一条消息从产生到送达全程可查。</p>
+
+  <h3>7.1 一条通知的旅程</h3>
+  <div class="steps">
+    <div class="step-card"><b>事件发布</b><p>规则变更、证书签发、安全拦截、集群状态、任务失败等动作发生时，系统按事件目录发布一条事件（级别 + 标题 + 正文 + 结构化字段）。事件先入进程内缓冲队列，队列满时丢弃并计数，<b>绝不阻塞业务动作</b>——事实本身已写入对应业务库，通知只是展示面。</p></div>
+    <div class="step-card"><b>订阅匹配</b><p>按「通知规则」逐用户匹配：该事件是否被订阅、事件级别是否达到规则的最低级别、规则选了哪些启用通道。没有显式规则的用户按目录默认订阅兜底；没有启用通道的用户不会收到任何投递。</p></div>
+    <div class="step-card"><b>聚合与抑制</b><p>高频同类事件先收敛：安全拦截按 5 分钟窗口聚合，达到 10 次才提醒，同一窗口每个级别最多一条（达到 50/200 次再补警告/严重）；CC 防护与自动封禁按 IP 做 10 分钟抑制/去抖，证书临期每证书每 24 小时最多一条——避免告警风暴把真正重要的消息挤出队列。</p></div>
+    <div class="step-card"><b>通道投递</b><p>投递任务每 10 秒扫描待投递队列，按通道并行发送（同一条消息最多 3 个通道并发），单通道失败自动重试 1 次；仍失败的记入投递记录，可在「投递记录」里按条重发。</p></div>
+    <div class="step-card"><b>投递留痕</b><p>每次外发都落一行「投递记录」：事件、级别、标题/正文、状态（待投递/已投递/部分失败/失败/已过期）、尝试次数、每个通道的结果与错误、耗时。通道测试消息同样留痕，用「测试发送」标记区分。</p></div>
+  </div>
+  <div class="callout info"><b>集群口径。</b>通知的订阅、通道与投递集中在<b>主节点</b>完成；从节点只把本地事件汇聚上报主节点。详见 7.7。</div>
+
+  <h3>7.2 通道配置</h3>
+  <p>「通知中心 → 通道管理」创建接收端。通道属于用户：管理员可管理全部用户的通道，普通用户只管自己的。四种类型：</p>
+  <table>
+    <thead><tr><th>通道</th><th>适用场景</th><th>关键配置</th><th>消息形态</th></tr></thead>
+    <tbody>
+      <tr><td><b>Webhook</b></td><td>接到自建告警平台、IM 群机器人、自动化流程</td><td>URL；POST/GET；自定义请求头；JSON 载荷模板</td><td>JSON（默认七键：level / level_label / time / node / title / body / fields）</td></tr>
+      <tr><td><b>邮件</b></td><td>值班邮箱、邮件组、正式告警留档</td><td>全局 SMTP 凭据；收件邮箱；标题模板；正文格式</td><td>默认精美 HTML 卡片，也可纯文本</td></tr>
+      <tr><td><b>QQ 机器人</b></td><td>QQ 群/私聊即时提醒</td><td>扫码登录机器人；接收者 openid</td><td>Markdown 富文本（需机器人在 QQ 开放平台具备 markdown 权限）</td></tr>
+      <tr><td><b>微信机器人（BETA）</b></td><td>微信群/私聊即时提醒</td><td>扫码登录机器人；接收者 wxid 或群 id；接收者先建立会话</td><td>纯文本（iLink 协议限制，无 Markdown）</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>邮件</b>：先在「通知中心 → 邮件凭据」配置全局 SMTP（服务器、端口、账号、密码/授权码、发件人、TLS）。465 端口走隐式 TLS，其余端口在服务端支持时自动 STARTTLS；自签/过期证书可勾选「忽略证书校验」。凭据页的「发送测试」可直接用当前填写值测试（密码留空沿用已保存值）；<b>配置变动后必须先测试通过才能保存</b>。通道侧只填收件邮箱，标题模板与正文格式在通道的「传输配置」里设置。</p>
+
+  <p><b>Webhook</b>：填 <code>http(s)://</code> URL，请求方式默认 POST；选 GET 时 JSON 载荷经 URL query 参数 <code>payload</code> 传递。自定义请求头最多 8 个，仅允许 <code>Authorization</code>、API Key 头、<code>Content-Type</code>、<code>Accept</code>、<code>User-Agent</code> 与 <code>X-*</code> 自定义头，禁止 <code>Host</code>/<code>Cookie</code> 等；值最长 500 字符且不得含换行。请求超时 10 秒，2xx 视为成功，其余状态码连同响应体片段记入投递记录。</p>
+
+  <p><b>QQ 机器人</b>：点「获取绑定二维码」用手机 QQ 扫码登录机器人账号；连接成功后，在 QQ 内向机器人发送「绑定测试」，机器人回复确认即完成绑定，接收者 openid 会自动回填（也可手动填写）。一个机器人可绑定多个 openid，每个 openid 建一个通道。</p>
+
+  <p><b>微信机器人（BETA）</b>：扫码登录 iLink 机器人后，让目标微信先给机器人发一条消息（或发送「绑定测试」）建立会话，再保存通道。不同接收者（wxid 或群 id）是不同的通道，可建多个。保存时会自动验证送达，失败会提示；连接在线不等于会话就绪，通道卡片会单独显示「会话待刷新」（见 7.8）。</p>
+
+  <p><b>测试与健康状态</b>：通道卡片的「测试」会真实发送一条测试消息，并记录最近测试时间与结果。卡片状态包括<b>就绪</b>、<b>未验证</b>（从未测试）、<b>验证失败</b>（最近测试失败）、<b>已停用</b>、<b>连接离线</b>（QQ/微信长连断开）与<b>会话待刷新</b>（微信上下文过期）。Webhook/邮件是按需短连，没有常驻连接态。</p>
+
+  <h3>7.3 通知规则与默认订阅</h3>
+  <p>「通知中心 → 通知规则」按用户配置接收策略。事件规则按事件目录分组展示，一条规则包含：</p>
+  <ul>
+    <li><b>事件</b>：勾选要订阅的事件；同一分组可整组勾选/取消。全不选 = 取消订阅该组。</li>
+    <li><b>最低级别</b>：信息 = 全部事件；警告 = 仅警告与严重；严重 = 仅严重事件。</li>
+    <li><b>接收通道</b>：勾选投递到哪些启用通道；<b>全不选 = 不投递</b>（规则仍可保持启用，选回通道即恢复）。已停用的通道不可选。</li>
+    <li><b>消息模板</b>：可选地为「每个事件 × 每个通道」单独写模板（见 7.5）。</li>
+  </ul>
+  <p><b>默认订阅</b>：没有为某事件建立显式规则的用户，按事件目录的默认值兜底——<b>警告与严重事件默认开，常规信息事件默认关</b>；少量关键信息事件（Caddy 配置恢复、拦截聚合、封禁风暴、安全事件摄取恢复、通知通道恢复）默认开，保证成对事实与关键闭环不漏。显式规则一旦建立，就以规则为准，不再套用默认值；显式停用或取消全部事件 = 主动退订。</p>
+  <p><b>每日摘要</b>是独立区块，不走事件订阅：按用户配置的投递时间（默认 09:00，按面板时区）推送昨日运营摘要，可勾选包含模块、为每种通道设置渲染格式，并支持「测试发送」——测试与定时日报走同一管线，结果同样进投递记录。默认分节为：服务状态（集群状态、各节点摘要、运行时长、应用版本）→ 全局概览（请求/放行/独立 IP/带宽/峰值）→ 安全风险（拦截/观察/攻击 TOP/IP/路径/CC/封禁/威胁库）→ 证书 → 接入与任务 → 用户认证；集群有从节点时「各节点摘要」同时列出主节点与从节点，主节点数据不再缺失。</p>
+
+  <h3>7.4 事件目录</h3>
+  <p>目录共 <b>71 类事件</b>，是订阅矩阵与默认订阅的唯一事实源。面板订阅界面按八个分组展示（认证 / 配置 / 安全 / 证书 / 集群 / 任务 / 通知 / 系统）；Caddy 服务启停归入系统，任务与通知自监控各自成组。<b>「默认订阅」列只影响没有显式规则的用户</b>，显式规则以用户选择为准。事件标题与说明均随界面语言切换（中文/英文），说明口径与后端事件目录一致。</p>
+
+  <p><b>认证（14）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>登录成功</td><td><code>auth.login_success</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>登录失败</td><td><code>auth.login_failed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>密码已修改</td><td><code>auth.password_changed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>MFA 配置变更</td><td><code>auth.mfa_changed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>MFA 验证失败</td><td><code>auth.mfa_verify_failed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>用户已创建</td><td><code>auth.user_created</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>用户已删除</td><td><code>auth.user_deleted</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>用户状态变更</td><td><code>auth.user_status_changed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>用户配置变更</td><td><code>auth.user_updated</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>密码已重置</td><td><code>auth.password_reset</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>API 密钥已创建</td><td><code>auth.apikey_created</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>API 密钥已删除</td><td><code>auth.apikey_deleted</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>API 密钥临期</td><td><code>apikey.expiry_warning</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>API 密钥状态变更</td><td><code>auth.apikey_toggled</code></td><td>警告</td><td>开</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>配置（17）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>负载均衡规则已创建</td><td><code>cfg.rule_created</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>负载均衡规则已修改</td><td><code>cfg.rule_updated</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>负载均衡规则已删除</td><td><code>cfg.rule_deleted</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>负载均衡规则已启停</td><td><code>cfg.rule_toggled</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>全局配置已变更</td><td><code>cfg.global_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>Caddy 应用失败</td><td><code>cfg.caddy_apply_failed</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>Caddy 配置恢复</td><td><code>cfg.caddy_recovered</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>配置导入完成</td><td><code>cfg.import_done</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>配置导入失败</td><td><code>cfg.import_failed</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>自动备份完成</td><td><code>cfg.backup_done</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>自动备份失败</td><td><code>cfg.backup_failed</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>还原完成</td><td><code>cfg.restore_done</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>还原失败</td><td><code>cfg.restore_failed</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>OIDC 配置变更</td><td><code>cfg.oidc_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>自动备份设置变更</td><td><code>cfg.auto_backup_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>通知设置变更</td><td><code>cfg.notification_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>集群设置变更</td><td><code>cfg.cluster_settings_changed</code></td><td>信息</td><td>关</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>安全（16）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>拦截聚合</td><td><code>sec.blocked_aggregate</code></td><td>信息</td><td>开</td></tr>
+      <tr><td>挑战统计</td><td><code>sec.challenge_summary</code></td><td>警告</td><td>关</td></tr>
+      <tr><td>CC 防护触发</td><td><code>sec.cc_triggered</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>自动封禁触发</td><td><code>sec.autoban_triggered</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>封禁风暴</td><td><code>sec.autoban_summary</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>自动封禁已到期</td><td><code>sec.autoban_expired</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>安全事件摄取降级</td><td><code>sec.ingest_degraded</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>安全事件摄取恢复</td><td><code>sec.ingest_recovered</code></td><td>信息</td><td>开</td></tr>
+      <tr><td>安全策略变更</td><td><code>sec.policy_changed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>IP 名单变更</td><td><code>sec.ip_list_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>自定义规则变更</td><td><code>sec.custom_rule_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>拦截页变更</td><td><code>sec.block_page_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>自动封禁配置变更</td><td><code>sec.autoban_config_changed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>MCP 会话断开</td><td><code>sec.mcp_disconnected</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>规则库更新</td><td><code>sec.lib_updated</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>安全库设置变更</td><td><code>sec.lib_settings_changed</code></td><td>信息</td><td>关</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>证书（4）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>证书签发成功</td><td><code>cert.issued</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>证书签发失败</td><td><code>cert.failed</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>证书临期预警</td><td><code>cert.expiry_warning</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>免费证书配置变更</td><td><code>cert.config_changed</code></td><td>信息</td><td>关</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>集群（9）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>集群节点失联</td><td><code>cluster.offline</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>集群角色翻转</td><td><code>cluster.role_changed</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>集群节点加入</td><td><code>cluster.node_joined</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>集群节点移除</td><td><code>cluster.node_removed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>集群同步漂移</td><td><code>cluster.sync_drift</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>集群服务控制</td><td><code>cluster.service_control</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>集群登录票据签发</td><td><code>cluster.login_ticket</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>集群节点管理操作</td><td><code>cluster.node_settings_changed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>集群手动同步</td><td><code>cluster.manual_sync</code></td><td>警告</td><td>开</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>任务（3）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>任务执行成功</td><td><code>task.succeeded</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>任务执行失败</td><td><code>task.failed</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>任务手动操作</td><td><code>task.manual_action</code></td><td>信息</td><td>关</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>通知（4）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>通知通道离线</td><td><code>notify.channel_down</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>通知通道恢复</td><td><code>notify.channel_recovered</code></td><td>信息</td><td>开</td></tr>
+      <tr><td>通知通道变更</td><td><code>notify.channel_changed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>通知规则变更</td><td><code>notify.rule_changed</code></td><td>信息</td><td>关</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>系统（4）</b></p>
+  <table>
+    <thead><tr><th>事件</th><th>事件 ID</th><th>级别</th><th>默认订阅</th></tr></thead>
+    <tbody>
+      <tr><td>系统启动完成</td><td><code>sys.startup_completed</code></td><td>信息</td><td>关</td></tr>
+      <tr><td>系统启动异常</td><td><code>sys.startup_abnormal</code></td><td>严重</td><td>开</td></tr>
+      <tr><td>Caddy 服务启停</td><td><code>cfg.caddy_lifecycle</code></td><td>警告</td><td>开</td></tr>
+      <tr><td>面板重启请求</td><td><code>sys.restart_requested</code></td><td>警告</td><td>开</td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.5 模板与变量</h3>
+  <p>事件消息的模板优先级固定为：</p>
+  <div class="callout info"><b>事件 × 通道模板 &gt; 事件模板 &gt; 通道样式模板 &gt; 系统默认。</b>事件级模板一旦命中，就由它<b>独占整条消息的布局</b>：正文按模板渲染，节点行、签名等元素由模板自行组织，通道样式模板不再套用（避免双份标题/正文与转义泄漏）。事件模板只作用于事件消息，不作用于每日摘要。</div>
+  <p>事件模板与通道样式模板支持同一组通用占位符（按需选用）：</p>
+  <table>
+    <thead><tr><th>占位符</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>{{title}}</code></td><td>事件标题（目录标题或发布方标题）</td></tr>
+      <tr><td><code>{{body}}</code></td><td>事件正文（目录模板渲染后的文本）</td></tr>
+      <tr><td><code>{{level}}</code></td><td>级别中文：信息 / 警告 / 严重</td></tr>
+      <tr><td><code>{{event}}</code></td><td>事件 ID，如 <code>cert.failed</code></td></tr>
+      <tr><td><code>{{event_title}}</code></td><td>事件可读标题（不含裸事件键）</td></tr>
+      <tr><td><code>{{time}}</code></td><td>时间（<code>YYYY-MM-DD HH:MM</code>）</td></tr>
+      <tr><td><code>{{node}}</code></td><td>发生节点标签（主节点/从节点，含地址）</td></tr>
+      <tr><td><code>{{brand}}</code></td><td>品牌名</td></tr>
+      <tr><td><code>{{date}}</code></td><td>日期（日报模板可用；事件模板的变量面板不提供此变量）</td></tr>
+    </tbody>
+  </table>
+  <p>每日摘要另有日报变量：<code>{{requests}}</code>、<code>{{allowed}}</code>、<code>{{logged}}</code>、<code>{{blocked}}</code>、<code>{{distinct_ips}}</code>、<code>{{bandwidth}}</code>、<code>{{peak_qps}}</code>、<code>{{attack_top}}</code>、<code>{{top_ips}}</code>、<code>{{top_paths}}</code>、<code>{{cc_triggered}}</code>、<code>{{autoban}}</code>、<code>{{cert_status}}</code>、<code>{{cert_expiring}}</code>、<code>{{cluster_status}}</code>、<code>{{nodes_summary}}</code>、<code>{{uptime}}</code>、<code>{{threat_db}}</code>、<code>{{app_version}}</code>、<code>{{api_calls}}</code>、<code>{{mcp_calls}}</code>、<code>{{task_status}}</code>、<code>{{backup_status}}</code>、<code>{{login_status}}</code>。编辑器的变量按钮会插入光标位置，不需要手抄。</p>
+
+  <p><b>通道样式的边界</b>：Webhook 的 <code>payload_template</code> 是 JSON 载荷模板，占位符<b>不要裹引号</b>——运行时按 JSON 字符串编码后嵌入，保存时要求「占位符替换为 probe 后仍是合法 JSON」；邮件支持标题模板（≤300 字符）与正文格式（纯文本 / HTML，正文模板 ≤4000 字符）；QQ 固定 Markdown（需开放平台权限），微信固定纯文本，均不支持自选格式；通道样式里的机器人正文模板 ≤2000 字符。每日摘要另有「渲染模式」：<b>内置模板</b>按勾选模块拼装，<b>自定义模板</b>独占整份版式；选内置模板时，已保存的正文模板会保留但不生效，界面会明确提示。</p>
+
+  <p><b>HTML 与转义纪律</b>：邮件正文格式选 HTML 时，占位符的<b>值</b>会被 HTML 转义（事件正文可能含 IP、UA、规则名等外部输入），模板自身写的 HTML 字面量不转义——因此不要把希望交给「在 HTML 模板里用 <code>{{body}}</code> 插入一段 HTML」，它只会得到转义后的文本；需要结构化排版时用占位符逐项填值。默认事件邮件是统一 HTML 卡片，正文同样先转义再进卡片。Webhook JSON 模板的占位符值由 JSON 编码器转义，引号/换行不会破坏载荷；QQ Markdown 与微信纯文本按原文插入，不做 HTML 转义，也不应把不可信 HTML 直接贴进消息。</p>
+
+  <h3>7.6 聚合、抑制与去重</h3>
+  <ul>
+    <li><b>拦截聚合（5 分钟滚动窗口，最低阈值 10 次）</b>：窗口内累计达到 10 次才发一条信息级通知；达到警告阈值（默认 50）补一条警告级，达到严重阈值（默认 200）补一条严重级（若一次跃迁直接跨到严重，则只补严重级）——同一级别在窗口内最多一条，低于 10 次的零星拦截不通知。聚合正文包含实际时间跨度、拦截次数、挑战次数、自动封禁次数、TOP 3 命中规则、TOP IP 与 TOP 路径。窗口结束时按累计对应的级别再检查一次，只有该级别尚未发布才补发。阈值在窗口开启时快照，下一窗口生效。</li>
+    <li><b>CC 与自动封禁的抑制/合并</b>：自动封禁事件发出后，同 IP 的 CC 触发在 10 分钟内不再通知；CC 触发本身按 IP 去抖，同一 IP 10 分钟内只发一条。5 分钟内自动封禁达到 5 个 IP 时，从第 5 个起合并为一条「封禁风暴」摘要，不再逐 IP 刷屏。IPv6 按 /64 前缀归一，同段任一地址被封即抑制全段 CC 通知。</li>
+    <li><b>登录失败与 MFA 失败（用户|IP 10 分钟最低 5 次）</b>：同一用户名 + 同一来源 IP 在 10 分钟内累计失败 5 次才通知一条，之后窗口内静默（登录失败与 MFA 验证失败共用同一个计数键）；「账户已锁定」「账号已禁用」等终态原因立即通知、每次可见，且不占用或刷新计数窗口。请求形态无效与基础设施故障不发布。</li>
+    <li><b>任务终态</b>：定时/常驻/周期/触发所有任务的执行成功与失败都会产生事件，正文含任务类型与任务名；成功默认关，失败默认开。</li>
+    <li><b>证书临期</b>：每张证书每 24 小时最多一条预警（续期扫描约 6 小时一轮）；续期成功后到期时间变化视为新证书，可再次预警；证书未变化则在窗口内不重复刷屏。</li>
+    <li><b>挑战统计</b>：5 分钟内挑战发放或失败达到 10 次时发一条「挑战统计」，达到 50/200 次升级为警告/严重；正文含发放数、失败数、TOP 原因/IP。该事件默认关，需要时在规则里开启，适合只开挑战、没有拦截流量的场景。</li>
+    <li><b>通道离线与恢复</b>：QQ/微信长连从在线变为离线时发一条「通知通道离线」，按订阅规则投递给各启用通道（仍可用的通道会正常收到；只绑定了该离线通道的投递会失败留痕）；重连过程中的逐次失败不重复发；真实故障恢复后再发一条成对的「通知通道恢复」。从未上线过的连接失败不发「恢复」。</li>
+    <li><b>投递失败</b>：单通道失败自动重试 1 次；仍失败则整条记为失败/部分失败并留错误，可在投递记录里手动重发。待投递行超过保留期会判「已过期」，不再自动重试。</li>
+  </ul>
+
+  <h3>7.7 集群行为</h3>
+  <ul>
+    <li><b>只有主节点投递</b>：通道、订阅与每日摘要配置都只在主节点生效，投递任务在主节点统一发送。从节点的投递任务只负责事件暂存重传，不做本地投递——避免同一事件在多个节点重复发送、机器人连接互相冲突。</li>
+    <li><b>从节点事件汇聚</b>：从节点发布事件时，若本机不是主节点，会异步把事件（节点名 + 类型 + 级别 + 正文 + 原始发生时刻）推送到主节点的集群事件上报端点；主节点按集群令牌认证、以上报节点身份钉扎节点名，再进入本地通知总线做订阅匹配与投递。主节点不可达时事件落本地暂存目录，短间隔重试重传，不静默丢失。</li>
+    <li><b>上报幂等</b>：重传批次带批次键，主节点按批次键去重（进程内 512 个批次的窗口）；进程重启后窗口重置，因此是「尽力去重」而非严格一次。单批最多 100 条事件。</li>
+    <li><b>节点标签</b>：消息里的 <code>{{node}}</code> 与邮件卡片的「节点」行会显示统一标签——主节点本地事件为「主节点(ip:port)」，从节点事件为「从节点 名称(ip:port)」（名称以主节点认证的节点行为准，地址取自注册上报地址）。标签用于区分同一事件来自哪台机器，不改变事件级别或订阅口径。</li>
+    <li><b>每日摘要</b>：日报只在主节点渲染投递；从节点每日 00:05 上报昨日统计块，主节点日报的「各节点摘要」由此汇总。</li>
+  </ul>
+
+  <h3>7.8 故障排查</h3>
+  <div class="faq-item"><summary>通道显示「连接离线」/「会话待刷新」/「验证失败」/「未验证」？</summary><div class="faq-body"><b>连接离线</b>：QQ/微信长连断开（机器人登录态过期、凭据被替换、连接任务停止或网络不通）。先到「任务监控」确认「通知投递」与机器人连接任务在运行，再点通道「测试」看具体错误；登录态过期时用「重新扫码绑定」。<b>会话待刷新</b>：微信接收者长时间（按 12 小时保守判定）没有给机器人发消息，iLink 会话上下文已过期；让该微信先给机器人发任意一条消息（或「绑定测试」）重建会话，仍不行就重新扫码绑定。<b>验证失败</b>：最近一次测试失败，展开投递记录看通道错误原文。<b>未验证</b>：从未测试过，点「测试」发一条真实消息即可。</div></div>
+  <div class="faq-item"><summary>模板保存了却不生效？</summary><div class="faq-body">先看优先级：<b>事件 × 通道模板 &gt; 事件模板 &gt; 通道样式模板 &gt; 系统默认</b>。只要该事件配置了事件级或事件×通道模板，通道样式模板就不会再套用——这是「事件模板独占布局」的设计，避免双份标题/正文。其次看每日摘要的「渲染模式」：选「内置模板」时，已保存的自定义正文模板保留但不生效，需切到「自定义模板」并保存。Webhook 模板还要求占位符替换后仍是合法 JSON（占位符不要裹引号），保存不通过会直接报错。QQ/微信的格式固定（Markdown/纯文本），不能通过在模板里写 HTML 改变协议形态。</div></div>
+  <div class="faq-item"><summary>测试消息在哪里留痕？</summary><div class="faq-body">「通知中心 → 投递记录」会多出一行 <code>channel.test</code> 事件：标题形如「【测试】通道「名称」」，带「测试发送」标记，状态为已投递或失败，展开可见每个通道的结果与错误。通道卡片同时更新「最近测试时间」与测试状态；管理员的操作日志里也有一条「测试 / 通知通道」审计记录（通道名 + 成功/失败，不含目标 URL）。</div></div>
+  <div class="faq-item"><summary>事件发生了却没收到通知？</summary><div class="faq-body">按顺序核对：①该用户是否有<b>启用的通道</b>（没有通道=无处投递，待投递行会直接判过期）；②规则是否勾选了该事件、是否选了接收通道（全不选=不投递）；③最低级别是否把该事件过滤掉（如设为「严重」时收不到警告）；④该事件是否属于常规信息事件且用户没有显式订阅（默认关）；⑤通道是否离线或会话待刷新；⑥集群环境是否在主节点配置（从节点面板只读，通道/订阅以主节点为准）。</div></div>
+  <div class="faq-item"><summary>投递失败怎么补发？</summary><div class="faq-body">「投递记录」筛「失败/部分失败」，点该行「重发」：全部失败会重投全部订阅通道；部分失败只重发失败通道。重发会重置尝试次数、错误与发送时间并立即唤醒投递循环（平时每 10 秒自动扫描待投递行）。超过保留期的待投递行会判「已过期」，需要重新触发事件或手动重发。</div></div>
+  <div class="faq-item"><summary>QQ/微信绑定后仍不能发？</summary><div class="faq-body">机器人连接成功不等于绑定完成：必须在 QQ/微信里向机器人发送「绑定测试」，收到机器人确认回复后才算建立绑定会话。微信还要求接收者先发过消息（主动发送需要上下文）；不同接收者要分别建通道。保存时系统会验证送达，失败会提示——按提示重试或重新扫码。</div></div>
+
+</section>
+
+<!-- ═══════════ 8. 系统设置 ═══════════ -->
+<section id="settings">
+  <h2><span class="ch">08</span>系统设置</h2>
+  <p class="sec-sub">「系统设置」菜单。基础行为、人、钥匙、账——都在这一组页面里。</p>
+
+  <h3>8.1 基础设置</h3>
+  <p>基础设置页的每一项都在这里：</p>
+  <ul>
+    <li><b>日志级别</b>：面板自身运行日志的详细程度（Debug/Info/Warning/Error），排查问题临时调 Debug。</li>
+    <li><b>日志大小与保留</b>：任务日志、WAF 审计日志、运行日志各自的轮转阈值（MB）；<b>操作审计保留</b>按月数，超期自动清理。</li>
+    <li><b>安全事件保留</b>：安全事件默认保留 90 天、最多 100 万行，超限按最旧优先清理；与操作审计互不影响。调小保留会裁掉更早的明细——大屏/总览的窗口统计来自预聚合，数值不受影响，只有更早时间段的逐条明细查不到。</li>
+    <li><b>登录过期</b>：登录令牌有效期（分钟）。<b>修改后自下次登录起生效</b>——已经登录的会话仍按登录时的原时长，到点会提示「登录状态已过期」，重新登录一次即可。</li>
+    <li><b>时区</b>：日志时间戳、规则库定时更新都按它执行。</li>
+    <li><b>大屏设置与流量采样</b>：2D 地图/3D 地球视图、本站坐标（手填或自动检测）；逐请求光流可选<b>自适应</b>（随事件量自动降档）或<b>关闭</b>（只留聚合统计）。</li>
+    <li><b>下载代理与访问令牌</b>：CRS/IP2Region 下载代理，国内网络必配；规则库自动更新连日 403 时可再配 <b>GITHUB_TOKEN</b>（GitHub API 限流 60→5000 次/小时，令牌只发 GitHub 直连、绝不经过第三方代理）。</li>
+    <li><b>写操作验证</b>：开启后敏感写操作需再输一次 MFA 验证码（1 分钟内有效）。</li>
+    <li><b>登录失败锁定</b>：密码或验证码连错 5 次锁定 10 分钟；关闭则不锁定。</li>
+    <li><b>强制 HTTPS</b>：管理面板只走 HTTPS（默认开）。</li>
+    <li><b>受信代理（CDN 真实 IP）</b>：站点经 CDN/前置代理回源时必开——按网段 + 请求头取真实客户端 IP，否则 IP 黑白名单、GeoIP、CC 防护判的都是 CDN 边缘 IP。网段同时支持 IPv4 与 IPv6（v6 最小 /29，覆盖 Cloudflare 官方段），可引用多个地址列表（如 CF 的 v4 表 + v6 表分两个列表）自动合并；若 CDN 后面还有一层自己的内网代理，请把那层代理的网段也加进来。注意：它只影响安全判定与安全事件归属，<b>访问日志记录的始终是直连对端地址</b>。</li>
+    <li><b>自动备份</b>：定时把配置备份到服务器 backup 目录（仅主节点）。可选每日/每周/每月与备份时间、备份范围（按分类勾选）与保留份数，超份自动清理；「备份历史」列表里可下载或一键还原。</li>
+  </ul>
+  <figure class="shot"><img src="assets/shot-doc-trustedproxy.webp" alt="受信代理"><figcaption>图 12 · 受信代理——CDN 回源部署的关键开关</figcaption></figure>
+
+  <h3>8.2 用户认证</h3>
+  <p><b>用户与角色</b>：管理员全权；普通用户全局只读 + 自助（改自己密码/显示名、管自己的 MFA 和 API Key）。<b>MFA（TOTP）</b>：验证器 App 扫码绑定，另有 10 枚一次性恢复码；「MFA 写操作验证」开启后，敏感写操作需再输一次验证码。<b>OIDC 单点登录</b>：接企业认证服务（Keycloak/Authentik 等），自动开户，本地账号始终保留兜底。</p>
+  <figure class="shot"><img src="assets/shot-users.webp" alt="用户认证"><figcaption>图 13 · 用户与 MFA 管理</figcaption></figure>
+
+  <h3>8.3 API 密钥</h3>
+  <p>给脚本和 Agent 用的长期凭证（<code>lb_sk_</code> 前缀）：<b>读写 / 只读</b>两种权限，可配 <b>IP 白名单</b>，可单独开关 <b>MCP 功能</b>。只读 Key 没有任何写面（含导出/下载备份），泄露风险最小化——自动化场景优先发只读 Key。密钥只显示一次，请立即保存。</p>
+
+  <h3>8.4 操作日志</h3>
+  <p>所有配置变更都有审计：谁、什么时候、改了什么、结果如何、来源 IP。按人/动作/对象/时间筛选，是回溯「谁动了我的配置」的唯一入口。</p>
+  <figure class="shot"><img src="assets/shot-auditlog.webp" alt="操作日志"><figcaption>图 14 · 操作日志</figcaption></figure>
+
+  <h3>8.5 任务监控</h3>
+  <p>「系统设置 → 任务监控」是全部后台任务的控制台，每个任务按四种类型管理：<b>定时</b>（按你配置的排程槽执行——规则库更新、自动备份）、<b>常驻</b>（随系统启动持续运行——安全事件采集、证书签发、集群同步）、<b>循环</b>（固定间隔轮询——配置看门狗、证书扫描、日志清理）、<b>触发</b>（仅手动执行）。</p>
+  <ul>
+    <li><b>调度开关</b>：定时/循环任务可暂停与恢复调度；常驻任务可停止与启用（停止前有确认提示）；触发类不可调度。</li>
+    <li><b>手动执行</b>：定时/循环任务支持「立即执行」；常驻任务用启停代替。</li>
+    <li><b>每任务日志</b>：每个任务独立运行日志（分阶段流水 + 执行结果），按大小滚动，面板内直接查看。</li>
+    <li><b>业务开关联动</b>：规则库自动更新或自动备份关闭时，对应任务显示「已暂停」——两层开关独立，互不干扰。</li>
+  </ul>
+
+  <h3>8.6 界面语言</h3>
+  <p>面板支持<b>中文 / English</b> 一键切换（面板右上角）。面板、安全策略、证书任务、备份与操作提示全量翻译；切换只影响显示，不改写库内配置——多语言团队可各用各的界面语言。</p>
+
+  <h3>8.7 连接监控</h3>
+  <p>「仪表盘 → 连接监控」弹框查看实时流量：<b>活跃 / 待关闭 / 已关闭 / 全部</b>四分类切换（默认活跃）。<b>请求视图</b>逐条列出时间、客户端（悬停看归属地）、方法、域名、路径、状态码、耗时、状态、协议、HTTP 版本、命中规则与 UA；<b>连接视图</b>列出协议、本地地址、远端地址（含归属地）与连接状态。顶部给出各状态计数与总请求数，可按域名聚合翻页。默认 2 秒自动刷新，可关闭改手动刷新，支持分页。</p>
+</section>
+
+<!-- ═══════════ 9. API 与自动化 ═══════════ -->
+<section id="api">
+  <h2><span class="ch">09</span>API 与自动化</h2>
+  <p class="sec-sub">面板能做的，API 都能做——两条路：REST 直接调，或让 AI Agent 经 MCP 调。</p>
+
+  <h3>9.1 REST API</h3>
+  <p>全部能力暴露在 <code>/api/v1</code> 下，认证用登录令牌（<code>Authorization: Bearer &lt;JWT&gt;</code>）或 API Key。面板内置在线文档 <code>/api/v1/docs</code>（Swagger UI，需登录后访问，规格文件 <code>/api/v1/openapi.yaml</code> 同样需认证）——每个端点的参数、示例、错误码都在里面。</p>
+  <pre><code>curl -sk https://127.0.0.1:8000/api/v1/rules \
+  -H "Authorization: Bearer lb_sk_..."</code></pre>
+
+  <h3>9.2 用 API 给规则换证书（手动上传）</h3>
+  <p>已有现成证书（不是自动签发）时，一个请求即可完成更换，适合从自己的签发流程（如内部 CA、证书服务商 API）自动续期：</p>
+  <pre><code>curl -sk -X PUT https://127.0.0.1:8000/api/v1/rules/123 \
+    -H "Authorization: Bearer lb_sk_..." \
+    -H "Content-Type: application/json" \
+    -d '{
+      "tls_source": "manual",
+      "tls_cert": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "tls_key":  "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+    }'</code></pre>
+  <ul>
+    <li><b>只发改动的字段</b>：其余配置（域名、上游、策略）不发送即保持原样。</li>
+    <li><b>安全回读</b>：GET 返回的私钥是掩码空值——回写时<b>不要</b>把空值发回去，保持材料就不发这两个字段。</li>
+    <li><b>安全网</b>：证书格式错误或与私钥不匹配会直接拒绝，配置校验失败自动回滚，线上不受影响。</li>
+    <li>从自动签发切换到手动（或反向），同样改 <code>tls_source</code> 即可，旧签发任务自动清理。</li>
+  </ul>
+
+  <h3>9.3 MCP（AI Agent 接入）</h3>
+  <p>面板内置 MCP 服务（<code>POST /api/v1/mcp</code>），注册 <b>136 个工具</b>：规则、策略、证书、集群、审计、诊断全覆盖。给 Agent 发一把开了 MCP 的 API Key（建议只读+IP 白名单），Claude Code / Cursor 等客户端即可直接运维你的负载均衡。配套运维手册（playbook）随服务下发，Agent 拿到就知道怎么按正确顺序操作。</p>
+  <div class="callout info"><b>注意。</b>MCP 工具的可见性跟随 Key 的权限：只读 Key 只能看到和使用只读工具；写操作与导出类能力需要读写 Key。</div>
+</section>
+
+<!-- ═══════════ 10. 运维手册 ═══════════ -->
+<section id="ops">
+  <h2><span class="ch">10</span>运维手册</h2>
+  <p class="sec-sub">升级、备份、日志与常见问题的参考答案。</p>
+
+  <h3>10.1 升级</h3>
+  <p><b>在线升级</b>（v2.5.2-beta 起）：需要用测试版的 compose 部署（仓库默认分支自带升级守护容器）。「系统设置 → 基础设置 → 版本与升级」点「检查升级」，会列出比当前新的正式版与测试版；确认后由守护容器拉取官方<b>签名清单指定摘要</b>的镜像、重建主容器，健康检查不过自动回滚，期间管理端口显示维护页。主节点还可以在「集群管理」里替从节点升级。守护容器只挂 Docker socket 与共享数据卷；主容器自己始终不接触 Docker。</p>
+  <p><b>手工升级</b>：正式版 v2.4.6、单容器（<code>docker run</code>）部署，以及从 v2.5.1-beta 升到 v2.5.2-beta 这一步，都需要手工升级。</p>
+  <ul>
+    <li><b>Compose</b>：在原来的仓库目录里拉取后重启（<code>git pull &amp;&amp; docker compose up -d</code>——默认分支始终钉当前发布的 tag，不用切 tag，也不用指定服务名。不要换目录重新克隆：证书、规则库与备份挂在原目录下。</li>
+    <li><b>单容器</b>：先 <code>docker stop lazy-balancer &amp;&amp; docker rm lazy-balancer</code>，换新镜像 tag 用<b>原来的命令</b>再启动一次（挂载、端口、<code>--network</code> 等参数保持不变）。</li>
+  </ul>
+  <p>配置与数据都在卷里，升级零迁移。覆盖重发同版本号时（同 tag 或 latest），Compose 部署执行 <code>docker compose pull &amp;&amp; docker compose up -d</code>，单容器部署 <code>docker pull</code> 后重建即可。</p>
+
+  <h3>10.2 数据与备份</h3>
+  <ul>
+    <li><b>数据在哪</b>：<code>lb-data</code> 卷（SQLite 主库/指标库/审计库 + JWT 密钥），<code>logs/certs/waf/backup</code> 目录。</li>
+    <li><b>自动备份</b>：「系统设置 → 自动备份」按天/周/月定时落盘到 <code>backup/</code>，保留份数可调，一键还原。</li>
+    <li><b>手动导出/导入</b>：「基础设置 → 配置备份」导出 <code>.lbbak</code>（含凭证与私钥，请加密保管），换机迁移即导入。导出/导入/还原均为管理员专属操作，写保护开启时需 MFA 验证。</li>
+  </ul>
+  <div class="callout danger"><b>备份文件含明文私钥与凭证。</b>下载后请加密保管，不要进公开网盘/群文件。</div>
+
+  <h3>10.3 日志在哪</h3>
+  <p>容器内 <code>/app/logs</code>（映射到宿主 <code>./logs</code>）：应用运行、Caddy 访问与运行、WAF 审计、证书任务、规则库更新、集群同步——每类都有大小轮转，面板内也能直接查看大部分日志。</p>
+
+  <h3>10.4 容量与性能建议</h3>
+  <ul>
+    <li><b>CPU</b>：转发本身很轻（单核可承载数千请求/秒），真正的开销在 WAF——全量 OWASP 规则检查每个请求约 0.1-1 毫秒 CPU。经验公式：<b>建议核数 ≈ 2 +（经过全量 WAF 检查的每秒请求数 ÷ 2000）</b>。例如 5000 rps 全量过 WAF 给 4-5 核；先用 CC 防护/黑名单把恶意流量挡在 WAF 之前，2-3 核就够。</li>
+    <li><b>省钱技巧</b>：把便宜的安全层放在前面——信任名单零开销直通、IP 黑名单与 CC 防护在 WAF 之前生效（阶段流水线设计）；只跑自定义规则（不启用 CRS）时 WAF 开销降一两个量级。</li>
+    <li><b>内存</b>：1GB 起步即可；规则库/威胁库全装约 500MB 常驻，建议 2GB 留有余量。</li>
+    <li><b>磁盘</b>：WAF 审计事件默认保留 90 天、上限 100 万行自动清理，无需手动维护。</li>
+    <li><b>攻击期间</b>：事件入库采用批量写入，风暴时面板事件显示会延迟但不丢数据，也不抢请求处理的 CPU。</li>
+    <li><b>大屏采集</b>：只在打开时采集流量，关闭后停止采集和轮询；安全日志/审计/WAF/GeoIP 仍继续。</li>
+    <li><b>逐请求光流</b>：自适应档在低速时按全量绘制，大约可跟上 1000 正常请求/秒；更高流量会自动降到 1/4、1/8 档。2 核 2G 启用 WAF 时建议保持自适应，必要时直接关闭逐请求光流。</li>
+    <li><b>2 核 2G 参考</b>：带 WAF 的常规承载约 300–800 请求/秒；大屏光流会抢占客户端与少量服务端资源，优先保留自适应或关闭。</li>
+  </ul>
+
+    <h3>10.5 Linux 系统优化（可选）</h3>
+  <p>默认配置即可稳定运行；高并发（数千 rps 以上）或长连接较多时，按发行版执行对应方案。以 root 身份操作。</p>
+
+  <h4>Ubuntu 22.04 / 24.04（Docker）</h4>
+  <pre><code>cat &gt; /etc/sysctl.d/99-lazy-balancer.conf &lt;&lt;EOF
+net.core.somaxconn = 65535
+net.ipv4.tcp_max_syn_backlog = 65535
+net.core.netdev_max_backlog = 65535
+net.ipv4.ip_local_port_range = 1024 65535
+net.ipv4.tcp_tw_reuse = 1
+EOF
+sysctl --system
+
+mkdir -p /etc/systemd/system/docker.service.d
+cat &gt; /etc/systemd/system/docker.service.d/override.conf &lt;&lt;EOF
+[Service]
+LimitNOFILE=1048576
+EOF
+systemctl daemon-reload
+systemctl restart docker</code></pre>
+
+  <h4>CentOS / RHEL / Rocky / Alma 8、9（Docker）</h4>
+  <pre><code>cat &gt; /etc/sysctl.d/99-lazy-balancer.conf &lt;&lt;EOF
+net.core.somaxconn = 65535
+net.ipv4.tcp_max_syn_backlog = 65535
+net.core.netdev_max_backlog = 65535
+net.ipv4.ip_local_port_range = 1024 65535
+net.ipv4.tcp_tw_reuse = 1
+EOF
+sysctl --system
+
+mkdir -p /etc/systemd/system/docker.service.d
+cat &gt; /etc/systemd/system/docker.service.d/override.conf &lt;&lt;EOF
+[Service]
+LimitNOFILE=1048576
+EOF
+systemctl daemon-reload
+systemctl restart docker
+
+firewall-cmd --permanent --zone=trusted --add-interface=docker0
+firewall-cmd --reload</code></pre>
+
+  <h4>CentOS / RHEL / Rocky / Alma 8、9（containerd / Kubernetes）</h4>
+  <pre><code>cat &gt; /etc/sysctl.d/99-lazy-balancer.conf &lt;&lt;EOF
+net.core.somaxconn = 65535
+net.ipv4.tcp_max_syn_backlog = 65535
+net.core.netdev_max_backlog = 65535
+net.ipv4.ip_local_port_range = 1024 65535
+net.ipv4.tcp_tw_reuse = 1
+EOF
+sysctl --system
+
+mkdir -p /etc/systemd/system/containerd.service.d
+cat &gt; /etc/systemd/system/containerd.service.d/override.conf &lt;&lt;EOF
+[Service]
+LimitNOFILE=1048576
+EOF
+systemctl daemon-reload
+systemctl restart containerd</code></pre>
+
+  <div class="callout info"><b>说明</b>：内核参数三套完全一致；文件描述符对 systemd 管理的 Docker/containerd 用上述 override（<code>/etc/security/limits.conf</code> 只对登录会话生效）。SELinux 保持默认 Enforcing，挂载权限问题时给卷加 <code>:z</code> 标签（如 <code>-v /data:/app/data:z</code>）而非关闭 SELinux。<b>不要设置 <code>tcp_tw_recycle</code></b>（内核 4.12 已移除该参数）。千级 rps 以下无需任何调整。</div>
+
+<h3>10.6 常见问题</h3>
+  <div class="faq-item"><summary>忘记管理员密码怎么办？</summary><div class="faq-body">在数据库里重置：进入容器 <code>docker exec -it lazy-balancer sh</code>，用 sqlite3 把 users 表管理员行删除（<code>DELETE FROM users WHERE username='admin';</code>）后重启容器，面板会重新走「首次创建管理员」流程。操作前请先备份数据卷。</div></div>
+  <div class="faq-item"><summary>规则库卡片亮红「缺失/未安装」？</summary><div class="faq-body">说明规则文件缺失或损坏，安全链已按设计整体停渲染（不是误报）。到对应更新弹框点「立即更新」重新下载；持续失败看更新日志里的具体原因（通常是网络——配好 GitHub 加速代理）。</div></div>
+  <div class="faq-item"><summary>自动更新失败会怎样？</summary><div class="faq-body">已安装的版本继续服役（防护不受影响），任务按 1h→2h→4h→8h→24h 退避重试，连续失败会在卡片与操作日志可见。网络恢复后自动回到排程节奏。</div></div>
+  <div class="faq-item"><summary>从节点一直「等待审批/不同步」？</summary><div class="faq-body">依次核对：主节点「节点列表」是否已批准；从节点填的主节点地址能否互通（防火墙/端口）；时间差是否过大（证书校验对时间敏感）；从节点面板的「最近同步」错误信息。证书指纹不匹配时在从节点「清除节点证书指纹」后重新注册。</div></div>
+  <div class="faq-item"><summary>证书签发失败常见原因？</summary><div class="faq-body">九成是 DNS 凭证问题：密钥权限不足（需要域名解析读写）、域名不在该账号下、或 API 临时故障。先看任务详情里的错误原文；其次是 CA 频率限制——等待冷却自动重试即可，不要反复手动重试。</div></div>
+</section>
+
+<!-- ═══════════ 11. 更新日志 ═══════════ -->
+<section id="changelog">
+  <h2><span class="ch">11</span>更新日志</h2>
+  <p class="sec-sub">每个版本改了什么、为什么值得升级——最新的在最前面。</p>
+
+  <div id="changelog-list"><p class="sec-sub">加载中…</p></div>
+  <noscript><p class="sec-sub">需启用 JavaScript 查看更新日志；也可直接查看 <a href="versions.json">versions.json</a>。</p></noscript>
+  <script>
+  (function(){
+    fetch('versions.json').then(function(r){return r.json()}).then(function(data){
+      var host=document.getElementById('changelog-list'); host.innerHTML='';
+      data.versions.forEach(function(v){
+        var h3=document.createElement('h3'); h3.textContent=v.version+'（'+v.channel_label+'）'; host.appendChild(h3);
+        if(v.theme){var p=document.createElement('p'); p.textContent='主题：'+v.theme; host.appendChild(p);}
+        var ul=document.createElement('ul');
+        (v.notes||[]).forEach(function(n){var li=document.createElement('li'); li.textContent=n; ul.appendChild(li);});
+        host.appendChild(ul);
+        (v.hints||[]).forEach(function(h){var p=document.createElement('p'); p.className='callout info'; p.textContent=h; host.appendChild(p);});
+      });
+    }).catch(function(){document.getElementById('changelog-list').innerHTML='<p class="sec-sub">更新日志加载失败，请刷新重试。</p>';});
+  })();
+  </script>
+  </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div class="foot-left">
+      <b>Lazy Balancer V2</b> · 基于 Caddy 的负载均衡管理平台<br>
+      以 <a href="https://github.com/v55448330/lazy-balancer-v2/blob/master/LICENSE" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none;">Apache License 2.0</a> 开源 · 用户交流 QQ 群：303410331 · 双平台镜像 linux/amd64 · linux/arm64
+    </div>
+    <div class="foot-links">
+      <a href="index.html">首页</a>
+      <a href="https://github.com/v55448330/lazy-balancer-v2" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://hub.docker.com/r/v55448330/lazy-balancer-v2" target="_blank" rel="noopener">DockerHub</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* 目录高亮 + 移动端导轨驱动：当前章跟随、两端渐隐、阅读进度、锚点余量按实测高度 */
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.prose section[id]'));
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc a, .toc-chips a, .mm-chapters a'));
+  var box = document.getElementById('toc-chips');
+  var rail = document.getElementById('toc-rail-scroll');
+  var bar = document.getElementById('toc-rail-bar');
+  var cur = document.getElementById('toc-rail-cur');
+  var currentId = '';
+
+  function railHeight() {
+    if (!box || getComputedStyle(box).display === 'none') return 0;
+    return box.getBoundingClientRect().height;
+  }
+  function syncRailVar() {
+    document.documentElement.style.setProperty('--toc-rail-h', Math.round(railHeight()) + 'px');
+  }
+  function updateFades() {
+    if (!box || !rail) return;
+    var max = rail.scrollWidth - rail.clientWidth;
+    box.classList.toggle('can-left', rail.scrollLeft > 2);
+    box.classList.toggle('can-right', max > 2 && rail.scrollLeft < max - 2);
+  }
+  /* 导轨位置的唯一写入者=用户滑动 + 显式点击导航。
+     曾让「页面滚动 → 自动居中当前章」也写 scrollLeft，实测与用户滑动、浏览器
+     原生锚点滚动三方互相覆盖（点 certs 后 scrollLeft 被写回 6，chip 停在视口外，
+     甚至无法点击）。故取消滚动期自动居中：滚动只更新高亮与章号计数，
+     导轨位置交给用户；点击导航时才把目标 chip 定位到可视区中央。 */
+  var navId = '';
+  var navTimer = null;
+  function centerChip(chip) {
+    if (!rail || !chip) return;
+    var max = rail.scrollWidth - rail.clientWidth;
+    var target = Math.max(0, Math.min(max, chip.offsetLeft - (rail.clientWidth - chip.offsetWidth) / 2));
+    rail.scrollLeft = target;
+    updateFades();
+  }
+  function setCurrent(id, force) {
+    if (!id) return;
+    if (!force && navId && id !== navId) return;
+    if (id === currentId && !force) return;
+    currentId = id;
+    tocLinks.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + id); });
+    if (!rail) return;
+    var chip = rail.querySelector('a[href="#' + id + '"]');
+    if (!chip) return;
+    var n = chip.querySelector('.n');
+    if (cur && n) cur.textContent = n.textContent;
+    /* 滚动期只改高亮/计数，不动 scrollLeft——用户浏览位置不被拽回 */
+    if (force) centerChip(chip);
+    updateFades();
+  }
+  function endNav(id) {
+    if (navId !== id) return;
+    navId = '';
+    if (navTimer) { clearTimeout(navTimer); navTimer = null; }
+    syncRailVar();
+    onScroll();
+  }
+  function goTo(id) {
+    var target = document.getElementById(id);
+    if (!target) return false;
+    navId = id;
+    if (navTimer) clearTimeout(navTimer);
+    /* 先定位 chip 再滚正文：目标 chip 立即可见，点击不会落在移动靶上 */
+    setCurrent(id, true);
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /* scroll-margin-top 已让开顶栏 + 导轨实测高度。
+       降级必须用 instant：'auto' 会沿用 CSS scroll-behavior:smooth，仍是动画，
+       实测 150ms 兜底在滚动途中解锁 → 点 #ops 落到 07。 */
+    target.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+    history.replaceState(null, '', '#' + id);
+    var finish = function () { window.removeEventListener('scrollend', finish); endNav(id); };
+    window.addEventListener('scrollend', finish, { once: true });
+    /* scrollend 不支持时兜底解锁，避免高亮永久冻结 */
+    navTimer = setTimeout(finish, reduce ? 150 : 1800);
+    return true;
+  }
+  function onScroll() {
+    var offset = 64 + railHeight() + 28;
+    var id = sections.length ? sections[0].id : '';
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].getBoundingClientRect().top <= offset) id = sections[i].id; else break;
+    }
+    setCurrent(id);
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    if (bar) bar.style.width = (p * 100).toFixed(2) + '%';
+    updateFades();
+  }
+  var queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; syncRailVar(); onScroll(); });
+  }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  window.addEventListener('hashchange', function () { setTimeout(schedule, 60); });
+  if (rail) rail.addEventListener('scroll', updateFades, { passive: true });
+  /* 导轨滚动只刷新两端渐隐；不注册任何会改写 scrollLeft 的监听 */
+  /* 目录链接统一接管：阻止原生锚点跳转（它会把 chip 滚出视口并覆盖导轨定位） */
+  tocLinks.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var href = a.getAttribute('href') || '';
+      if (href.charAt(0) !== '#') return;
+      if (goTo(href.slice(1))) e.preventDefault();
+    });
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  syncRailVar();
+  onScroll();
+})();
+</script>
+<script>
+/* 移动端导航：汉堡开关 + 焦点管理 + 遮罩/Esc 关闭 + 视口回升自动收起 */
+(function () {
+  var toggle = document.querySelector('.nav-toggle');
+  var menu = document.getElementById('mobile-menu');
+  var scrim = document.querySelector('.nav-scrim');
+  if (!toggle || !menu || !scrim) return;
+  var isOpen = false;
+  function setOpen(open, restoreFocus) {
+    if (open === isOpen) return;
+    isOpen = open;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    menu.classList.toggle('open', open);
+    scrim.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open);
+    if (open) {
+      /* visibility 参与过渡：hidden→visible 的过渡起点即 visible，强制刷新一次
+         样式就能立刻聚焦。rAF 回调早于样式重算，实测焦点会停在 body，故不用。 */
+      void getComputedStyle(menu).visibility;
+      var first = menu.querySelector('.mm-links a');
+      if (first) first.focus();
+    } else if (restoreFocus) {
+      toggle.focus();
+    }
+  }
+  toggle.addEventListener('click', function () { setOpen(!isOpen, true); });
+  scrim.addEventListener('click', function () { setOpen(false, true); });
+  menu.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    setOpen(false, false);
+    /* 跨页链接（index.html#…）走默认导航；本页锚点需解锁后显式滚动——
+       menu-open 期间 body overflow:hidden 会把 body 变成滚动容器吞掉跳转。 */
+    if (href.charAt(0) !== '#') return;
+    var target = document.getElementById(href.slice(1));
+    if (!target) return;
+    e.preventDefault();
+    requestAnimationFrame(function () {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', href);
+    });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen) setOpen(false, true); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 960 && isOpen) setOpen(false, false); });
+  /* 打开时把当前章节滚进菜单可视区，长手册不必从头找 */
+  toggle.addEventListener('click', function () {
+    if (!isOpen) return;
+    var cur = menu.querySelector('.mm-chapters a.active');
+    if (cur) cur.scrollIntoView({ block: 'nearest' });
+  });
+})();
+</script>
+
+</body>
+</html>
