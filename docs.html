@@ -644,7 +644,7 @@ docker compose up -d</code></pre>
     <li><b>GeoIP 地域拦截</b>：按省/市或「海外」放行或拦截，数据来自 IP2Region 库（第 4 章）。</li>
     <li><b>爬虫豁免</b>：勾选搜索引擎/AI 爬虫后，通过 UA + 反向 DNS/官方 IP 段验证的真实爬虫跳过地域拦截；伪装验证失败会拒绝并记录。IP 名单、WAF、CC 防护仍照常生效。</li>
   </ul>
-  <figure class="shot"><img src="assets/shot-doc-iplist.webp" alt="IP 地址列表"><figcaption>图 5 · IP 地址列表编辑——单 IP 或 CIDR，可导入导出，策略按引用生效</figcaption></figure>
+  <figure class="shot"><img src="assets/shot-doc-iplist.webp" alt="IP 名单"><figcaption>图 5 · IP 名单编辑——单 IP 或 CIDR，可导入导出，策略按引用生效</figcaption></figure>
 
   <h3>3.5 CC 防护（阶段 2）</h3>
   <p>挡「像人但不像正常用户」的流量：先判定要不要挑战，再用<b>人机验证</b>把脚本挡在外面，持续异常的来源升级为<b>自动封禁</b>。CC 防护在内容防护之前执行——被挑战或封禁的请求不消耗 WAF 评估资源。</p>
