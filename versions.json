@@ -24,8 +24,8 @@
       "date": "2026-12-27",
       "tag": "v2.5.2",
       "image_ref": "v55448330/lazy-balancer-v2",
-      "image_digest": "sha256:5704270f75c55ac7b213694b6615b2afd3195d002cb3642754b7cb32896f1b85",
-      "signature_b64": "xnHccl39wyVu7OI0rov2DQk+2o96iP95gI4T4XP1v7HILwQRjjnl+PnvS8UWW54TocJWW+dhTAMxIs1dXMubBw=="
+      "image_digest": "sha256:6f39bac9c98ab14f0d1916e927a957b080504872b61be86c113d1cbd4fa8b453",
+      "signature_b64": "mikJGDgwwOiOX4lrRykOM4dx28ouG+a5t5QuvoqhWpHqXnaOLvuyPF0PLzvHzCOmviT4GMJKD4MtblTnrS8TDQ=="
     },
     {
       "version": "v2.4.6",
