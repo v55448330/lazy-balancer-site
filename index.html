@@ -29,7 +29,7 @@
   "name": "Lazy Balancer V2",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Docker",
-  "softwareVersion": "v2.4.6",
+  "softwareVersion": "v2.5.2",
   "description": "基于 Caddy 的可视化负载均衡与反向代理管理平台——ACME 免费证书自动签发与续签、WAF 四态防护、OWASP CRS、IP 访问控制、GeoIP、集群主从、OIDC 单点登录、MFA、全操作审计、136 个 MCP 工具。",
   "url": "https://www.lazybalancer.org/",
   "codeRepository": "https://github.com/v55448330/lazy-balancer-v2",
@@ -163,7 +163,7 @@ h1 .grad { background: var(--grad); -webkit-background-clip: text; background-cl
 .cursor { display: inline-block; width: 8px; height: 17px; background: var(--cyan); vertical-align: -3px; animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* 部署终端的通道页签：正式版 / 测试版两种启动方式同屏可切 */
+/* 部署终端的页签：正式版 / 测试版 / 单机版三种启动方式同屏可切 */
 .term-tabs { margin-left: auto; display: flex; gap: 6px; flex: none; }
 .term-tab {
   display: inline-flex; align-items: center; gap: 7px;
@@ -180,16 +180,25 @@ h1 .grad { background: var(--grad); -webkit-background-clip: text; background-cl
 .term-tab[aria-selected="true"] { color: var(--text); background: rgba(255,255,255,0.08); }
 .term-tab.stable[aria-selected="true"] { border-color: rgba(52, 211, 153, 0.6); }
 .term-tab.beta[aria-selected="true"] { border-color: rgba(251, 191, 36, 0.6); }
-/* 脚本就绪后两个面板叠在同一网格位：终端高度取较高者，切换页签时下方内容不跳动；
-   无脚本时两个面板上下排列、都可见。 */
+/* 单机版页签：与两个通道页签拉开一档，圆点与选中描边取紫色（与 .t-v 同色） */
+.term-tab.solo { margin-left: 6px; }
+.term-tab.solo .tab-dot { background: var(--violet); box-shadow: 0 0 10px rgba(139,92,246,.55); }
+.term-tab.solo[aria-selected="true"] { border-color: rgba(139,92,246,.6); }
+/* 终端下方的一行迁移入口 */
+.term-foot { max-width: 780px; margin: 14px auto 0; font-size: 13px; color: var(--text-3); }
+.term-foot a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.18); transition: color .2s, border-color .2s; }
+.term-foot a:hover, .term-foot a:focus-visible { color: var(--text); border-bottom-color: var(--cyan); }
+/* 脚本就绪后三个面板叠在同一网格位：终端高度取较高者，切换页签时下方内容不跳动；
+   无脚本时三个面板上下排列、都可见。 */
 .term-panes { display: block; }
 .term-tabs-ready .term-panes { display: grid; }
 .term-tabs-ready .term-pane { grid-area: 1 / 1; min-width: 0; }
 .term-tabs-ready .term-pane[aria-hidden="true"] { visibility: hidden; }
 @media (max-width: 620px) {
   .term-bar { flex-wrap: wrap; row-gap: 10px; }
-  .term-tabs { width: 100%; margin-left: 0; }
+  .term-tabs { width: 100%; margin-left: 0; flex-wrap: wrap; }
   .term-tab { flex: 1; justify-content: center; }
+  .term-tab.solo { margin-left: 0; flex-basis: 100%; }
 }
 
 /* ── 统计条(分隔带式) ── */
@@ -646,7 +655,7 @@ var _hmt = _hmt || [];
 </div>
 
 <header class="hero wrap" id="top">
-  <div class="hero-badge"><span class="hero-badge-rows"><span class="hero-badge-row beta"><span class="row-dot"></span><span><b>测试版 v2.5.2-beta</b>（响应安全头策略、在线升级、CC 防护增强、自动封禁增强）</span></span><span class="hero-badge-row stable"><span class="row-dot"></span><span><b>正式版 v2.4.6</b>（飞书机器人通道、威胁情报库、策略测试、自定义规则）</span></span><span class="hero-badge-row arch"><span class="row-dot"></span><span>双平台镜像 linux/amd64 · linux/arm64</span></span></div>
+  <div class="hero-badge"><span class="hero-badge-rows"><span class="hero-badge-row stable"><span class="row-dot"></span><span><b>正式版 v2.5.2</b>（响应安全头策略、在线升级、CC 防护增强、自动封禁增强）</span></span><span class="hero-badge-row arch"><span class="row-dot"></span><span>双平台镜像 linux/amd64 · linux/arm64</span></span></div>
   <h1 class="hero-title">负载均衡，本应如此<br><span class="grad">简单而强大</span></h1>
   <p class="hero-sub">
     基于 <b>Caddy</b> 的可视化负载均衡管理平台——<b>WAF 四态防护</b>（OWASP CRS + 地域拦截 + 多来源威胁情报库）、
@@ -663,21 +672,21 @@ var _hmt = _hmt || [];
     <div class="term-bar">
       <span class="term-dot"></span><span class="term-dot"></span><span class="term-dot"></span>
       <span class="term-title">lazy-balancer — zsh</span>
-      <div class="term-tabs" role="tablist" aria-label="选择版本通道">
+      <div class="term-tabs" role="tablist" aria-label="选择启动方式">
         <button type="button" class="term-tab stable" role="tab" id="deploy-tab-stable" aria-selected="true" aria-controls="deploy-stable"><span class="tab-dot"></span>正式版<span class="tab-ver"></span></button>
         <button type="button" class="term-tab beta" role="tab" id="deploy-tab-beta" aria-selected="false" aria-controls="deploy-beta" tabindex="-1"><span class="tab-dot"></span>测试版<span class="tab-ver"></span></button>
+        <button type="button" class="term-tab solo" role="tab" id="deploy-tab-solo" aria-selected="false" aria-controls="deploy-solo" tabindex="-1"><span class="tab-dot"></span>单机版<span class="tab-ver"></span></button>
       </div>
     </div>
     <div class="term-panes">
     <div class="term-body term-pane" id="deploy-stable" role="tabpanel" aria-labelledby="deploy-tab-stable">
-      <div><span class="t-c"># 正式版：单容器启动（生产环境推荐；升级需手工操作）</span></div>
-      <div><span class="t-p">$</span> <span class="t-w">docker run -d --name lazy-balancer --network host --restart unless-stopped \</span></div>
-      <div><span class="t-w">  --pids-limit=4096 --ulimit nproc=4096:4096 --ulimit nofile=1048576:1048576 \</span></div>
-      <div><span class="t-w">  --stop-timeout 30 -v lb-data:/app/data -v ./logs:/app/logs \</span></div>
-      <div><span class="t-w">  -v ./certs:/app/certs -v ./waf:/app/waf -v ./backup:/app/backup \</span></div>
-      <div><span class="t-w">  --tmpfs /app/waf/ip-lists/ram:size=128m,mode=0755 \</span></div>
-      <div><span class="t-w">  v55448330/lazy-balancer-v2:v2.4.6</span></div>
+      <div><span class="t-c"># 正式版：Docker Compose 启动，自带升级守护容器</span></div>
+      <div><span class="t-c"># 克隆时指定正式版 tag；仓库里的 docker-compose.yml 就是部署文件</span></div>
+      <div><span class="t-p">$</span> <span class="t-w">git clone --depth 1 --branch v2.5.2 https://github.com/v55448330/lazy-balancer-v2.git</span></div>
+      <div><span class="t-p">$</span> <span class="t-w">cd lazy-balancer-v2</span></div>
+      <div><span class="t-p">$</span> <span class="t-w">docker compose up -d</span></div>
       <div><span class="t-s">✓ 管理面板  http://localhost:8000</span></div>
+      <div><span class="t-s">✓ 规则 / WAF / 证书 / 集群 — 全部可视化</span></div>
       <div><span class="t-p">$</span> <span class="cursor"></span></div>
     </div>
     <div class="term-body term-pane" id="deploy-beta" role="tabpanel" aria-labelledby="deploy-tab-beta">
@@ -691,8 +700,20 @@ var _hmt = _hmt || [];
       <div><span class="t-s">✓ 在线升级 — 面板「检查升级」一键完成</span></div>
       <div><span class="t-p">$</span> <span class="cursor"></span></div>
     </div>
+    <div class="term-body term-pane" id="deploy-solo" role="tabpanel" aria-labelledby="deploy-tab-solo">
+      <div><span class="t-c"># 单机版：单容器启动，不带升级守护容器；升级时手工换镜像</span></div>
+      <div><span class="t-p">$</span> <span class="t-w">docker run -d --name lazy-balancer --network host --restart unless-stopped \</span></div>
+      <div><span class="t-w">  --pids-limit=4096 --ulimit nproc=4096:4096 --ulimit nofile=1048576:1048576 \</span></div>
+      <div><span class="t-w">  --stop-timeout 30 -v lb-data:/app/data -v ./logs:/app/logs \</span></div>
+      <div><span class="t-w">  -v ./certs:/app/certs -v ./waf:/app/waf -v ./backup:/app/backup \</span></div>
+      <div><span class="t-w">  --tmpfs /app/waf/ip-lists/ram:size=128m,mode=0755 \</span></div>
+      <div><span class="t-w">  v55448330/lazy-balancer-v2:v2.5.2</span></div>
+      <div><span class="t-s">✓ 管理面板  http://localhost:8000</span></div>
+      <div><span class="t-p">$</span> <span class="cursor"></span></div>
+    </div>
     </div>
   </div>
+  <p class="term-foot"><a href="docs.html#migrate-docker-run">已经在用 docker run？查看迁移到 Compose 的步骤</a></p>
 
   <div class="stats">
     <div class="stat reveal"><div class="stat-num">136</div><div class="stat-label">MCP 工具</div><div class="stat-sub">覆盖主要运维能力</div></div>
@@ -1515,8 +1536,8 @@ document.querySelectorAll('.f-card').forEach((card) => {
 })();
 </script>
 <script>
-/* 首页部署终端：正式版 / 测试版两种启动方式切换。页签上的版本号取自首屏徽标
-   （徽标与 versions.json 由机器门禁校验同源），不另写一份。无脚本时两个面板都显示。 */
+/* 首页部署终端：正式版 / 测试版 / 单机版三种启动方式切换。页签上的版本号取自首屏徽标
+   （徽标与 versions.json 由机器门禁校验同源），不另写一份。无脚本时三个面板都显示。 */
 (function () {
   var term = document.getElementById('deploy-terminal');
   if (!term) return;

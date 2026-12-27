@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-26",
+  "updated_at": "2026-12-27",
   "source": "https://www.lazybalancer.org/versions.json",
   "versions": [
     {
-      "version": "v2.5.2-beta",
+      "version": "v2.5.2",
       "theme": "响应安全头策略、在线升级、CC 防护增强、自动封禁增强。",
       "notes": [
         "新增：安全策略·响应安全头——新增响应安全策略：安全头开关、CSP 策略模板与引导配置，可仅报告或强制执行",
@@ -19,13 +19,13 @@
         "新增：系统设置·专业版授权——同一镜像可在线激活或导入离线授权包，解锁云服务、云备份与 Lazy 威胁库",
         "其他：全局·稳定性与组件更新——Go 1.27.5、SQLite 3.54.1、Alpine 3.25；日报攻击 TOP、启动失败通知等修复"
       ],
-      "channel": "beta",
-      "channel_label": "测试版",
-      "date": "2026-12-23",
-      "tag": "v2.5.2-beta",
+      "channel": "stable",
+      "channel_label": "正式版",
+      "date": "2026-12-27",
+      "tag": "v2.5.2",
       "image_ref": "v55448330/lazy-balancer-v2",
-      "image_digest": "sha256:8ddb4d7d19909b9b21b488f3c3e26865dd0b5719fc27c45b8aef6b30cd818d6c",
-      "signature_b64": "zxAf2VUe+Sf7aal9ItiJH8Xa2j9ObxO2o+NUmxqdBspqraIBNgdpS2jqSiw3K5o4v7xVmoN3j7U2rrz47KwoCA=="
+      "image_digest": "sha256:5704270f75c55ac7b213694b6615b2afd3195d002cb3642754b7cb32896f1b85",
+      "signature_b64": "xnHccl39wyVu7OI0rov2DQk+2o96iP95gI4T4XP1v7HILwQRjjnl+PnvS8UWW54TocJWW+dhTAMxIs1dXMubBw=="
     },
     {
       "version": "v2.4.6",

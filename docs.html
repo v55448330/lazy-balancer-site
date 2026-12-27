@@ -474,7 +474,7 @@ body.menu-open { overflow: hidden; }
   <div class="wrap">
     <div class="kicker">USER MANUAL</div>
     <h1>用户手册 — <em>照着做就能用起来</em></h1>
-    <p>从部署到上线的完整指南：先跑起来，再发第一条规则，然后逐步打开安全防护、证书、集群、通知与自动化。每一节都按「是什么 → 在哪进 → 怎么用 → 注意点」组织，对应面板版本：正式版 v2.4.6，测试版 v2.5.2-beta（新能力明细见第 11 章更新日志；测试通道见下方提示）。</p>
+    <p>从部署到上线的完整指南：先跑起来，再发第一条规则，然后逐步打开安全防护、证书、集群、通知与自动化。每一节都按「是什么 → 在哪进 → 怎么用 → 注意点」组织，对应面板版本：正式版 v2.5.2（新能力明细见第 11 章更新日志）。</p>
   </div>
 </header>
 
@@ -543,20 +543,25 @@ body.menu-open { overflow: hidden; }
 
   <h3>1.2 部署（Docker Compose，推荐）</h3>
   <p>只需要 Docker 和 Git。仓库自带的 <code>docker-compose.yml</code> 就是部署文件：一个节点加一个升级守护容器，镜像里已包含全部组件（Caddy、管理面板、WAF 规则库、IP 地理库）。拉取仓库后启动——不用指定服务名，文件里只有这两个服务：</p>
+  <p><b>正式版</b>（现在是 <code>v2.5.2</code>）：克隆时指定正式版 tag，生产环境推荐：</p>
+  <pre><code>git clone --depth 1 --branch v2.5.2 https://github.com/v55448330/lazy-balancer-v2.git
+cd lazy-balancer-v2
+docker compose up -d</code></pre>
+  <p><b>测试版</b>：克隆默认分支。默认分支钉的是<b>当前发布的 tag</b>——测试版发布后就是测试版，其余时间与正式版相同；测试版变动快，历史测试内容见第 11 章更新日志。</p>
   <pre><code>git clone --depth 1 https://github.com/v55448330/lazy-balancer-v2.git
 cd lazy-balancer-v2
 docker compose up -d</code></pre>
   <p>部署文件做了什么：host 网络让 Caddy 直接监听宿主的 80/443；数据库在命名卷 <code>lb-data</code>；日志、证书、WAF 规则库与备份挂在仓库目录下的 <code>logs/</code>、<code>certs/</code>、<code>waf/</code>、<code>backup/</code>；进程与文件描述符上限按生产口径放宽（<code>pids_limit</code> 与 <code>nproc</code> 各 4096）。升级时留在原目录操作，不要换目录重新克隆。</p>
-  <p>默认分支钉的是<b>当前发布的 tag</b>（现在是测试版 <code>v2.5.2-beta</code>），自带升级守护容器，可以在面板里在线升级（见 10.1）。测试版变动快，历史测试内容见第 11 章更新日志。</p>
-  <p><b>正式版</b>（现在是 <code>v2.4.6</code>）用单容器方式启动——一条 <code>docker run</code>，没有守护容器，<b>不能在线升级</b>，升级要手工操作（见 10.1）。生产环境建议用正式版：</p>
+  <p><b>单机版</b>（Docker Run）：不需要在线升级、也不想多跑一个守护容器时，用单容器方式启动——一条 <code>docker run</code>，没有守护容器，<b>不能在线升级</b>，升级要手工操作（见 10.1）。已经在用这种方式部署的，迁移到 Compose 见 <a href="#migrate-docker-run">10.1 末尾的迁移步骤</a>：</p>
   <pre><code>docker run -d --name lazy-balancer --network host --restart unless-stopped \
   --pids-limit=4096 \
   --ulimit nproc=4096:4096 --ulimit nofile=1048576:1048576 \
   --stop-timeout 30 \
-  -v lb-data:/app/data -v ./logs:/app/logs -v ./certs:/app/certs \
-  -v ./waf:/app/waf -v ./backup:/app/backup \
+  -v lb-data:/app/data -v ./certs:/app/certs \
+  -v ./logs:/app/logs -v ./waf:/app/waf \
+  -v ./backup:/app/backup \
   --tmpfs /app/waf/ip-lists/ram:size=128m,mode=0755 \
-  v55448330/lazy-balancer-v2:v2.4.6</code></pre>
+  v55448330/lazy-balancer-v2:v2.5.2</code></pre>
   <div class="callout info"><b>端口说明。</b>80/443 是网站流量入口（Caddy），<b>8000 是管理面板</b>（浏览器访问 <code>https://&lt;服务器IP&gt;:8000</code>）。面板默认强制 HTTPS，首次访问接受一下自签证书即可。</div>
   <div class="callout info"><b>旧镜像升级提示。</b>v2.3.8 起的镜像已内置 init 进程与零子进程健康检查，无需额外参数；示例已默认 <code>--pids-limit=4096</code>（cgroup PID 配额，按线程计数）并同时设置 <code>--ulimit nproc=4096:4096</code>（容器内 RLIMIT_NPROC）；两者只作用于容器，宿主系统 ulimit 无需修改。若固定使用更早的镜像，请在启动命令中追加 <code>--init</code>。</div>
   <div class="callout info"><b>想要从节点（高可用）？</b>同样的镜像再起一个实例，面板里切换到「从节点」并指向主节点地址（如 <code>http://主节点IP:8000</code>）即可，详见第 6 章。</div>
@@ -1090,13 +1095,30 @@ docker compose up -d</code></pre>
   <p class="sec-sub">升级、备份、日志与常见问题的参考答案。</p>
 
   <h3>10.1 升级</h3>
-  <p><b>在线升级</b>（v2.5.2-beta 起）：需要用测试版的 compose 部署（仓库默认分支自带升级守护容器）。「系统设置 → 基础设置 → 版本与升级」点「检查升级」，会列出比当前新的正式版与测试版；确认后由守护容器拉取官方<b>签名清单指定摘要</b>的镜像、重建主容器，健康检查不过自动回滚，期间管理端口显示维护页。主节点还可以在「集群管理」里替从节点升级。守护容器只挂 Docker socket 与共享数据卷；主容器自己始终不接触 Docker。</p>
-  <p><b>手工升级</b>：正式版 v2.4.6、单容器（<code>docker run</code>）部署，以及从 v2.5.1-beta 升到 v2.5.2-beta 这一步，都需要手工升级。</p>
+  <p><b>在线升级</b>（v2.5.2 起）：需要用 Compose 部署（仓库自带升级守护容器）。「系统设置 → 基础设置 → 版本与升级」点「检查升级」，会列出比当前新的正式版与测试版；确认后由守护容器拉取官方<b>签名清单指定摘要</b>的镜像、重建主容器，健康检查不过自动回滚，期间管理端口显示维护页。主节点还可以在「集群管理」里替从节点升级。守护容器只挂 Docker socket 与共享数据卷；主容器自己始终不接触 Docker。</p>
+  <p><b>这一次要手工升级</b>：v2.5.2 与 v2.5.2-beta 的镜像只认旧的签名公钥，从这两个版本点「检查升级」会提示「未通过验签」——升级到后续版本需要按下面的手工方式做一次，之后的版本恢复在线升级。</p>
+  <p><b>手工升级</b>：更早的正式版（v2.5.2 之前）、单容器（<code>docker run</code>）部署，以及从上面两个版本升到后续版本，都需要手工升级。</p>
   <ul>
     <li><b>Compose</b>：在原来的仓库目录里拉取后重启（<code>git pull &amp;&amp; docker compose up -d</code>——默认分支始终钉当前发布的 tag，不用切 tag，也不用指定服务名。不要换目录重新克隆：证书、规则库与备份挂在原目录下。</li>
     <li><b>单容器</b>：先 <code>docker stop lazy-balancer &amp;&amp; docker rm lazy-balancer</code>，换新镜像 tag 用<b>原来的命令</b>再启动一次（挂载、端口、<code>--network</code> 等参数保持不变）。</li>
   </ul>
   <p>配置与数据都在卷里，升级零迁移。覆盖重发同版本号时（同 tag 或 latest），Compose 部署执行 <code>docker compose pull &amp;&amp; docker compose up -d</code>，单容器部署 <code>docker pull</code> 后重建即可。</p>
+
+  <h4 id="migrate-docker-run">从 docker run 迁移到 Compose</h4>
+  <p>适用于用 <code>docker run</code> 启动的部署（v2.5.2 之前的正式版，或上面的单机版）。规则、证书、授权与账号都在挂载的数据里，迁移只是换一种启动方式。设旧部署目录为 <code>OLD</code>（例如 <code>export OLD=/opt/lazy-balancer</code>）：</p>
+  <ol>
+    <li>先备份：在旧面板里做一次备份，或直接复制一份旧的数据目录。</li>
+    <li>停掉旧容器，数据仍留在原来的目录与卷里：<code>docker stop lazy-balancer &amp;&amp; docker rm lazy-balancer</code>。</li>
+    <li>取部署文件并进入目录：<code>git clone --depth 1 --branch v2.5.2 https://github.com/v55448330/lazy-balancer-v2.git &amp;&amp; cd lazy-balancer-v2</code>。</li>
+    <li>把旧数据搬进 Compose 用的数据卷。卷名是「仓库目录名 + <code>_lb-data</code>」，克隆到 <code>lazy-balancer-v2</code> 目录时就是 <code>lazy-balancer-v2_lb-data</code>。旧部署用目录挂载数据（<code>-v $(pwd)/data:/app/data</code>）：
+      <pre><code>docker run --rm --stop-timeout 30 --entrypoint sh \
+  -v "$OLD/data:/from:ro" -v lazy-balancer-v2_lb-data:/to \
+  v55448330/lazy-balancer-v2:v2.5.2 -c 'cp -a /from/. /to/'</code></pre>
+      旧部署用命名卷（<code>-v lb-data:/app/data</code>）时，把 <code>/from</code> 那一段换成 <code>-v lb-data:/from:ro</code>。</li>
+    <li>把旧的证书、规则库与备份放到仓库目录下的同名位置：<code>cp -a "$OLD"/certs "$OLD"/waf "$OLD"/backup .</code>（需要保留历史日志再一并复制 <code>logs</code>）。</li>
+    <li>启动：<code>docker compose up -d</code>，浏览器打开 <code>https://&lt;服务器IP&gt;:8000</code>，账号、规则与证书与迁移前一致。</li>
+  </ol>
+  <p>旧版数据由新版首次启动时自动升级，之后不要再换回旧镜像读取同一份数据。确认运行正常后，旧的容器与命名卷可以删除。</p>
 
   <h3>10.2 数据与备份</h3>
   <ul>
