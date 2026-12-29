@@ -474,7 +474,7 @@ body.menu-open { overflow: hidden; }
   <div class="wrap">
     <div class="kicker">USER MANUAL</div>
     <h1>用户手册 — <em>照着做就能用起来</em></h1>
-    <p>从部署到上线的完整指南：先跑起来，再发第一条规则，然后逐步打开安全防护、证书、集群、通知与自动化。每一节都按「是什么 → 在哪进 → 怎么用 → 注意点」组织，对应面板版本：正式版 v2.5.2（新能力明细见第 11 章更新日志）。</p>
+    <p>从部署到上线的完整指南：先跑起来，再发第一条规则，然后逐步打开安全防护、证书、集群、通知与自动化。每一节都按「是什么 → 在哪进 → 怎么用 → 注意点」组织，对应面板版本：正式版 v2.5.2，测试版 v2.5.3-beta（新能力明细见第 11 章更新日志；测试通道见下方提示）。</p>
   </div>
 </header>
 
@@ -547,7 +547,7 @@ body.menu-open { overflow: hidden; }
   <pre><code>git clone --depth 1 --branch v2.5.2 https://github.com/v55448330/lazy-balancer-v2.git
 cd lazy-balancer-v2
 docker compose up -d</code></pre>
-  <p><b>测试版</b>：克隆默认分支。默认分支钉的是<b>当前发布的 tag</b>——测试版发布后就是测试版，其余时间与正式版相同；测试版变动快，历史测试内容见第 11 章更新日志。</p>
+  <p><b>测试版</b>（测试通道）：克隆默认分支。默认分支钉的是<b>当前发布的 tag</b>（现在是测试版 <code>v2.5.3-beta</code>），自带升级守护容器，可以在面板里在线升级（见 10.1）。测试版变动快，历史测试内容见第 11 章更新日志。</p>
   <pre><code>git clone --depth 1 https://github.com/v55448330/lazy-balancer-v2.git
 cd lazy-balancer-v2
 docker compose up -d</code></pre>
